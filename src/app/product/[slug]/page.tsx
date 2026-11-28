@@ -8,6 +8,7 @@ import ProductDetailClient from "@/components/ProductDetailClient";
 import PriceDisplay from "@/components/PriceDisplay";
 import { SITE_INFO } from "@/lib/siteInfo";
 import { getFinalPrice } from "@/lib/pricing";
+import { getAvailableColors, isProductSoldOut } from "@/lib/stock";
 import { getProductById, getRelatedProducts } from "@/lib/data/products";
 
 export const dynamic = "force-dynamic";
@@ -40,13 +41,13 @@ export default async function ProductDetailPage({ params }: Props) {
     "@type": "Product",
     name: product.name,
     description: descriptionPlain(product.description),
-    image: [product.imageUrl, ...product.gallery],
+    image: [product.imageUrl, ...product.gallery, ...getAvailableColors(product).flatMap((c) => c.images)],
     category: product.category,
     offers: {
       "@type": "Offer",
       priceCurrency: "NPR",
       price: getFinalPrice(product.price, product.discountPercent),
-      availability: product.isOutOfStock ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+      availability: isProductSoldOut(product) ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
     },
   };
 
@@ -82,8 +83,10 @@ export default async function ProductDetailPage({ params }: Props) {
 
               <h1 className="mt-3 font-display text-3xl font-semibold text-neutral-900">{product.name}</h1>
               <PriceDisplay price={product.price} discountPercent={product.discountPercent} size="lg" className="mt-3" />
-              {product.isOutOfStock && (
-                <p className="mt-2 text-sm font-semibold text-red-600">This item is currently out of stock.</p>
+              {isProductSoldOut(product) && (
+                <p className="mt-2 text-sm font-semibold text-red-600">
+                  {product.isOutOfStock ? "This item is currently out of stock." : "All colours are currently out of stock."}
+                </p>
               )}
 
               {product.description &&

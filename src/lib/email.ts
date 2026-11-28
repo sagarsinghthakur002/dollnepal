@@ -45,6 +45,7 @@ export function buildAdminOrderEmail(order: Order, adminUrl: string, kind: Order
   const date = formatDate(order.createdAt);
   const method = order.paymentMethod ? METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod : "—";
   const total = formatNPR(order.total);
+  const items = order.items.map((i) => `${i.name}${i.color ? ` (${i.color})` : ""} × ${i.qty}`).join(", ");
 
   const text = [
     subject,
@@ -53,6 +54,7 @@ export function buildAdminOrderEmail(order: Order, adminUrl: string, kind: Order
     `${paid ? "Total Paid" : "Order Total (not paid yet)"}: ${paid ? `${total} (via ${method})` : total}`,
     `Order ID: ${order.orderId}`,
     `Date: ${date}`,
+    `Items: ${items}`,
     ``,
     `Please open the admin panel to review the payment screenshot, full product details and shipping info,`,
     `verify the payment and update the order status:`,
@@ -74,6 +76,7 @@ ${row("Customer Name", order.customer.name)}
 ${row(paid ? "Total Paid" : "Order Total", paid ? `${total} (via ${method})` : `${total} - not paid yet`)}
 ${row("Order ID", order.orderId)}
 ${row("Date", date)}
+${row("Items", items)}
 </table>
 <p style="margin:16px 0;color:#525252;font-size:14px;line-height:1.5">Open the admin panel to check the payment screenshot, view full product details and shipping info, verify the payment and manage the order status.</p>
 <a href="${esc(adminUrl)}" style="display:inline-block;background:#d31b70;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 24px;border-radius:999px">Open Admin Dashboard</a>

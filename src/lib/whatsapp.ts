@@ -14,6 +14,7 @@ export function buildOrderWhatsAppLink(order: Order, orderUrl: string): string {
     ``,
     `Order ID: ${order.orderId}`,
     `Name: ${order.customer.name}`,
+    `Items: ${order.items.map((i) => `${i.name}${i.color ? ` (${i.color})` : ""} × ${i.qty}`).join(", ")}`,
     `Subtotal: ${formatNPR(order.subtotal)}`,
     `Delivery (${regionLabel(order.deliveryRegion)}, ${order.totalWeight} kg): ${formatNPR(order.deliveryCharge)}`,
     `Total: ${formatNPR(order.total)}`,

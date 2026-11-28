@@ -6,6 +6,7 @@ export interface ProductColor {
   name: string;
   hex: string | null; // optional swatch colour like "#ef2f87"
   images: string[]; // photos of this colour (first one is the cover)
+  inStock: boolean; // false = hidden from customers (kept in admin); defaults to true
 }
 
 export interface Product {
@@ -89,6 +90,7 @@ export interface Order {
   shippingStatus: ShippingStatus;
   courier: Courier | null; // assigned courier partner
   ncmTrackingId: string | null; // tracking ID for the assigned courier (field name kept for existing data)
+  deliveredAt: string | null; // ISO, set when shippingStatus becomes "delivered"
   createdAt: string; // ISO
   updatedAt: string; // ISO
 }

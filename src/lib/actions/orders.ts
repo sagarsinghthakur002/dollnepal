@@ -7,6 +7,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { requireAdminSession } from "@/lib/actions/auth";
 import { getOrderById } from "@/lib/data/orders";
 import { sendAdminNewOrderEmail } from "@/lib/email";
+import { isPaymentStatus, isShippingStatus } from "@/lib/orderStatus";
 import { getFinalPrice, normalizeDiscountPercent } from "@/lib/pricing";
 import { generateOrderId } from "@/lib/orderId";
 import { calculateShippingFee, isDeliveryRegion, totalWeightKg, type DeliveryRegion } from "@/lib/shipping";
@@ -35,12 +36,18 @@ export async function createOrderAction(
         if (data.isHidden) throw new Error(`Product "${item.name}" is no longer available.`);
         if (data.isOutOfStock) throw new Error(`"${data.name as string}" is currently out of stock. Please remove it from your cart.`);
         // Products with colour options need a valid colour; the photo shown on the order is that colour's photo.
-        const colors = Array.isArray(data.colors) ? (data.colors as { name: string; images?: string[] }[]) : [];
+        const colors = Array.isArray(data.colors) ? (data.colors as { name: string; images?: string[]; inStock?: boolean }[]) : [];
         let color: string | undefined;
         let image = data.imageUrl as string;
         if (colors.length > 0) {
+          if (colors.every((c) => c.inStock === false)) {
+            throw new Error(`"${data.name as string}" is currently out of stock. Please remove it from your cart.`);
+          }
           const picked = colors.find((c) => c.name === item.color);
           if (!picked) throw new Error(`Please choose a colour for "${data.name as string}".`);
+          if (picked.inStock === false) {
+            throw new Error(`"${data.name as string}" in ${picked.name} is out of stock. Please remove it from your cart or choose another colour.`);
+          }
           color = picked.name;
           image = picked.images?.[0] ?? image;
         }
@@ -173,7 +180,21 @@ export async function updateOrderStatusAction(
 
     if (updates.courier != null && !isCourier(updates.courier)) throw new Error("Invalid courier.");
 
-    await ref.update({ ...updates, updatedAt: FieldValue.serverTimestamp() });
+    if (updates.shippingStatus !== undefined && !isShippingStatus(updates.shippingStatus)) throw new Error("Invalid shipping status.");
+    if (updates.paymentStatus !== undefined && !isPaymentStatus(updates.paymentStatus)) throw new Error("Invalid payment status.");
+
+    // Delivered orders move to the "Delivered" view: stamp the delivery time (and clear it if reopened).
+    const patch: Record<string, unknown> = { ...updates, updatedAt: FieldValue.serverTimestamp() };
+    if (updates.shippingStatus !== undefined) {
+      const previous = existing.data()?.shippingStatus;
+      if (updates.shippingStatus === "delivered" && previous !== "delivered") {
+        patch.deliveredAt = FieldValue.serverTimestamp();
+      } else if (updates.shippingStatus !== "delivered" && previous === "delivered") {
+        patch.deliveredAt = FieldValue.delete();
+      }
+    }
+
+    await ref.update(patch);
 
     revalidatePath(`/order/${orderId}`);
     revalidatePath("/admin/orders");

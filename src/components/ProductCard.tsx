@@ -2,15 +2,18 @@ import Link from "next/link";
 import Image from "next/image";
 import PriceDisplay from "@/components/PriceDisplay";
 import AddToCartButton from "@/components/AddToCartButton";
+import { getAvailableColors, isProductSoldOut } from "@/lib/stock";
 import type { Product } from "@/lib/types";
 
 export default function ProductCard({ product }: { product: Product }) {
-  const swatches = product.colors.slice(0, 4);
-  const moreColors = product.colors.length - swatches.length;
+  const soldOut = isProductSoldOut(product);
+  const available = getAvailableColors(product);
+  const swatches = available.slice(0, 4);
+  const moreColors = available.length - swatches.length;
 
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-black/5 transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-soft">
-      {product.isOutOfStock && (
+      {soldOut && (
         <span className="absolute right-2 top-2 z-10 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
           Out of Stock
         </span>
@@ -27,7 +30,7 @@ export default function ProductCard({ product }: { product: Product }) {
           alt={product.name}
           fill
           sizes="(min-width: 1024px) 18vw, (min-width: 768px) 24vw, (min-width: 640px) 32vw, 48vw"
-          className={`object-cover transition-transform duration-500 group-hover:scale-105 ${product.isOutOfStock ? "opacity-60 grayscale-[30%]" : ""}`}
+          className={`object-cover transition-transform duration-500 group-hover:scale-105 ${soldOut ? "opacity-60 grayscale-[30%]" : ""}`}
         />
       </Link>
 
@@ -38,8 +41,8 @@ export default function ProductCard({ product }: { product: Product }) {
 
         <PriceDisplay price={product.price} discountPercent={product.discountPercent} />
 
-        {swatches.length > 0 && (
-          <div className="flex items-center gap-1" aria-label={`${product.colors.length} colours available`}>
+        {!soldOut && swatches.length > 0 && (
+          <div className="flex items-center gap-1" aria-label={`${available.length} colours available`}>
             {swatches.map((c) => (
               <span
                 key={c.name}

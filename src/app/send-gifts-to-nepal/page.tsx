@@ -4,6 +4,7 @@ import { MessageCircle } from "lucide-react";
 import FaqList, { type FaqItem } from "@/components/FaqList";
 import ProductGrid from "@/components/ProductGrid";
 import { getAllProducts } from "@/lib/data/products";
+import { isProductSoldOut } from "@/lib/stock";
 import { SITE_INFO } from "@/lib/siteInfo";
 import { buildGeneralWhatsAppLink } from "@/lib/whatsapp";
 
@@ -47,7 +48,7 @@ const STEPS = [
 ];
 
 export default async function SendGiftsPage() {
-  const products = (await getAllProducts()).filter((p) => !p.isOutOfStock);
+  const products = (await getAllProducts()).filter((p) => !isProductSoldOut(p));
   const popular = [...products.filter((p) => p.trending), ...products.filter((p) => !p.trending)].slice(0, 8);
 
   return (

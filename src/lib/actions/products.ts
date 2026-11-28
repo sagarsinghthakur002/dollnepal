@@ -68,7 +68,7 @@ function normalizeVariants(input: ProductInput): { gallery: string[]; colors: Pr
     if (images.length > MAX_COLOR_IMAGES) throw new Error(`"${name}" can have up to ${MAX_COLOR_IMAGES} photos.`);
     if (!images.every(isHttps)) throw new Error("Invalid photo URL.");
     const hex = c.hex && /^#[0-9a-fA-F]{6}$/.test(c.hex) ? c.hex.toLowerCase() : null;
-    return { name, hex, images };
+    return { name, hex, images, inStock: c.inStock !== false };
   });
   return { gallery, colors };
 }
@@ -254,5 +254,34 @@ export async function toggleProductFlagAction(
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to update product." };
+  }
+}
+
+/** One-click stock toggle for a single colour (keeps its photos; storefront hides it while out of stock). */
+export async function toggleColorStockAction(
+  id: string,
+  colorName: string,
+  inStock: boolean
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await requireAdminSession();
+
+    const ref = adminDb.collection("products").doc(id);
+    // A transaction so two quick toggles on different colours can't overwrite each other.
+    await adminDb.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new Error("Product not found.");
+      const colors = Array.isArray(snap.data()?.colors) ? [...snap.data()!.colors] : [];
+      const index = colors.findIndex((c: { name?: string }) => c?.name === colorName);
+      if (index === -1) throw new Error(`Colour "${colorName}" not found.`);
+      colors[index] = { ...colors[index], inStock: Boolean(inStock) };
+      tx.update(ref, { colors });
+    });
+
+    revalidateStorefront();
+    revalidatePath(`/product/${id}`);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Failed to update colour." };
   }
 }

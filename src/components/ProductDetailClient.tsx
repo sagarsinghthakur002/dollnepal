@@ -7,6 +7,7 @@ import ProductDetailActions from "@/components/ProductDetailActions";
 import { formatNPR } from "@/lib/currency";
 import { getFinalPrice } from "@/lib/pricing";
 import { buildGeneralWhatsAppLink } from "@/lib/whatsapp";
+import { getAvailableColors, isProductSoldOut } from "@/lib/stock";
 import type { Product } from "@/lib/types";
 
 /**
@@ -28,12 +29,15 @@ export default function ProductDetailClient({
   const [colorName, setColorName] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
 
-  const color = product.colors.find((c) => c.name === colorName) ?? null;
+  // Out-of-stock colours (and their photos) are hidden from customers.
+  const colors = getAvailableColors(product);
+  const soldOut = isProductSoldOut(product);
+  const color = colors.find((c) => c.name === colorName) ?? null;
 
   const images = color
     ? color.images
     : Array.from(
-        new Set([product.imageUrl, ...product.gallery, ...product.colors.map((c) => c.images[0]).filter(Boolean)])
+        new Set([product.imageUrl, ...product.gallery, ...colors.map((c) => c.images[0]).filter(Boolean)])
       );
   const active = images[Math.min(index, images.length - 1)] ?? product.imageUrl;
 
@@ -49,7 +53,7 @@ export default function ProductDetailClient({
     <div className="grid gap-8 md:grid-cols-2 md:gap-10">
       <div>
         <div className="relative aspect-square overflow-hidden rounded-3xl bg-brand-cream-200 shadow-card">
-          {product.isOutOfStock && (
+          {soldOut && (
             <span className="absolute right-4 top-4 z-10 rounded-full bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow">
               Out of Stock
             </span>
@@ -60,7 +64,7 @@ export default function ProductDetailClient({
             alt={color ? `${product.name} in ${color.name}` : product.name}
             fill
             sizes="(min-width: 768px) 45vw, 90vw"
-            className={`object-cover ${product.isOutOfStock ? "opacity-70" : ""}`}
+            className={`object-cover ${soldOut ? "opacity-70" : ""}`}
             priority
           />
         </div>
@@ -89,13 +93,13 @@ export default function ProductDetailClient({
       <aside>
         {header}
 
-        {product.colors.length > 0 && (
+        {colors.length > 0 && !soldOut && (
           <div className="mt-6">
             <p className="text-sm font-semibold text-neutral-800">
               Colour: <span className="font-normal text-neutral-500">{color ? color.name : "choose one"}</span>
             </p>
             <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Colour">
-              {product.colors.map((c) => {
+              {colors.map((c) => {
                 const selected = c.name === colorName;
                 return (
                   <button

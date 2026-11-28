@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Check } from "lucide-react";
 import { useCart } from "@/components/cart/CartContext";
+import { getAvailableColors, isProductSoldOut } from "@/lib/stock";
 import type { Product } from "@/lib/types";
 
 export default function ProductDetailActions({
@@ -21,10 +22,11 @@ export default function ProductDetailActions({
   const [added, setAdded] = useState(false);
   const [needColor, setNeedColor] = useState(false);
 
-  const hasColors = product.colors.length > 0;
+  const soldOut = isProductSoldOut(product);
+  const hasColors = getAvailableColors(product).length > 0;
 
   function handleAdd() {
-    if (product.isOutOfStock) return;
+    if (soldOut) return;
     if (hasColors && !color) {
       setNeedColor(true);
       return;
@@ -39,7 +41,7 @@ export default function ProductDetailActions({
   return (
     <div className="mt-6">
       <div className="flex items-center gap-3 sm:gap-4">
-        <div className={`flex shrink-0 items-center rounded-full border border-neutral-200 ${product.isOutOfStock ? "pointer-events-none opacity-50" : ""}`}>
+        <div className={`flex shrink-0 items-center rounded-full border border-neutral-200 ${soldOut ? "pointer-events-none opacity-50" : ""}`}>
           <button
             type="button"
             onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -62,11 +64,11 @@ export default function ProductDetailActions({
         <button
           type="button"
           onClick={handleAdd}
-          disabled={product.isOutOfStock}
+          disabled={soldOut}
           className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full brand-gradient-bg px-6 py-3 text-sm font-semibold text-white shadow-soft transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:bg-none disabled:text-neutral-500 disabled:shadow-none disabled:hover:scale-100 sm:flex-none sm:px-8"
         >
           {added ? <Check size={18} /> : <ShoppingBag size={18} />}
-          {product.isOutOfStock ? "Out of Stock" : added ? "Added to cart" : "Add to Cart"}
+          {soldOut ? "Out of Stock" : added ? "Added to cart" : "Add to Cart"}
         </button>
       </div>
 

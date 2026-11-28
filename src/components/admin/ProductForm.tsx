@@ -19,6 +19,7 @@ interface ColorDraft {
   name: string;
   hex: string; // "" = no swatch colour
   images: string[];
+  inStock: boolean;
 }
 
 let colorKeySeed = 0;
@@ -72,7 +73,7 @@ export default function ProductForm({
 
   const [gallery, setGallery] = useState<string[]>(initialProduct?.gallery ?? []);
   const [colors, setColors] = useState<ColorDraft[]>(
-    (initialProduct?.colors ?? []).map((c) => ({ key: newColorKey(), name: c.name, hex: c.hex ?? "", images: c.images }))
+    (initialProduct?.colors ?? []).map((c) => ({ key: newColorKey(), name: c.name, hex: c.hex ?? "", images: c.images, inStock: c.inStock }))
   );
   const [busyUploads, setBusyUploads] = useState(0);
 
@@ -107,6 +108,31 @@ export default function ProductForm({
     e.target.value = "";
     if (urls.length) setColors((list) => list.map((c) => (c.key === key ? { ...c, images: [...c.images, ...urls] } : c)));
   }
+
+  /** Move a photo between "General photos" (key "") and a colour (its draft key). */
+  function movePhoto(url: string, fromKey: string, toKey: string) {
+    if (fromKey === toKey) return;
+    const target = toKey === "" ? null : colors.find((c) => c.key === toKey);
+    if (toKey === "" ? gallery.length >= MAX_GALLERY : (target?.images.length ?? 0) >= MAX_COLOR_IMAGES) {
+      setUploadError("That group already has the maximum number of photos.");
+      return;
+    }
+    setUploadError(null);
+    if (fromKey === "") setGallery((g) => g.filter((u) => u !== url));
+    if (toKey === "") setGallery((g) => [...g, url]);
+    setColors((list) =>
+      list.map((c) => {
+        if (c.key === fromKey) return { ...c, images: c.images.filter((u) => u !== url) };
+        if (c.key === toKey) return { ...c, images: [...c.images, url] };
+        return c;
+      })
+    );
+  }
+
+  const assignOptions = [
+    { value: "", label: "General (no colour)" },
+    ...colors.map((c) => ({ value: c.key, label: c.name.trim() || "Unnamed colour" })),
+  ];
 
   function updateColor(key: string, patch: Partial<ColorDraft>) {
     setColors((list) => list.map((c) => (c.key === key ? { ...c, ...patch } : c)));
@@ -234,7 +260,7 @@ export default function ProductForm({
         imageUrl,
         imagePath,
         gallery,
-        colors: colors.map((c) => ({ name: c.name.trim(), hex: c.hex || null, images: c.images })),
+        colors: colors.map((c) => ({ name: c.name.trim(), hex: c.hex || null, images: c.images, inStock: c.inStock })),
         description: editorTextToDescription(description),
         trending,
         discountPercent: discountNum,
@@ -380,7 +406,12 @@ export default function ProductForm({
         </span>
         <div className="flex flex-wrap gap-2">
           {gallery.map((url) => (
-            <PhotoThumb key={url} url={url} onRemove={() => setGallery((g) => g.filter((u) => u !== url))} />
+            <PhotoThumb
+              key={url}
+              url={url}
+              onRemove={() => setGallery((g) => g.filter((u) => u !== url))}
+              assign={colors.length > 0 ? { options: assignOptions, current: "", onChange: (to) => movePhoto(url, "", to) } : undefined}
+            />
           ))}
           {gallery.length < MAX_GALLERY && <AddPhotoButton busy={busyUploads > 0} onChange={addGalleryPhotos} />}
         </div>
@@ -392,7 +423,7 @@ export default function ProductForm({
           <div>
             <p className="text-sm font-semibold text-neutral-800">Colour options</p>
             <p className="text-xs text-neutral-500">
-              Add a colour with its own photos. Customers pick a colour on the product page; the photo and colour go into their order.
+              Add a colour with its own photos. Customers pick a colour on the product page; the photo and colour go into their order. Mark a colour “Out of stock” to hide it (and its photos) from customers without deleting anything. Use the dropdown under a photo to move it to a colour.
             </p>
           </div>
         </div>
@@ -428,6 +459,18 @@ export default function ProductForm({
                 </label>
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={c.inStock}
+                  onClick={() => updateColor(c.key, { inStock: !c.inStock })}
+                  title={c.inStock ? "In stock — tap to mark out of stock" : "Out of stock — tap to mark in stock"}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                    c.inStock ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"
+                  }`}
+                >
+                  {c.inStock ? "In stock" : "Out of stock"}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setColors((list) => list.filter((x) => x.key !== c.key))}
                   aria-label={`Remove colour ${c.name || ""}`}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:bg-red-50 hover:text-red-600"
@@ -438,7 +481,12 @@ export default function ProductForm({
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {c.images.map((url) => (
-                  <PhotoThumb key={url} url={url} onRemove={() => updateColor(c.key, { images: c.images.filter((u) => u !== url) })} />
+                  <PhotoThumb
+                    key={url}
+                    url={url}
+                    onRemove={() => updateColor(c.key, { images: c.images.filter((u) => u !== url) })}
+                    assign={{ options: assignOptions, current: c.key, onChange: (to) => movePhoto(url, c.key, to) }}
+                  />
                 ))}
                 {c.images.length < MAX_COLOR_IMAGES && <AddPhotoButton busy={busyUploads > 0} onChange={(e) => addColorPhotos(c.key, e)} />}
               </div>
@@ -450,7 +498,7 @@ export default function ProductForm({
         {colors.length < MAX_COLORS && (
           <button
             type="button"
-            onClick={() => setColors((list) => [...list, { key: newColorKey(), name: "", hex: "", images: [] }])}
+            onClick={() => setColors((list) => [...list, { key: newColorKey(), name: "", hex: "", images: [], inStock: true }])}
             className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-50"
           >
             <Plus size={15} /> Add colour
@@ -576,19 +624,44 @@ function Toggle({
   );
 }
 
-function PhotoThumb({ url, onRemove }: { url: string; onRemove: () => void }) {
+function PhotoThumb({
+  url,
+  onRemove,
+  assign,
+}: {
+  url: string;
+  onRemove: () => void;
+  /** Lets the admin map this photo to a colour (or back to "General"). */
+  assign?: { options: { value: string; label: string }[]; current: string; onChange: (to: string) => void };
+}) {
   return (
-    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-brand-cream-200 ring-1 ring-black/5">
-      {/* eslint-disable-next-line @next/next/no-img-element -- previewing an arbitrary storage URL */}
-      <img src={url} alt="" className="h-full w-full object-cover" />
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label="Remove photo"
-        className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white hover:bg-red-600"
-      >
-        <X size={12} />
-      </button>
+    <div className="w-20 shrink-0">
+      <div className="relative h-16 w-16 overflow-hidden rounded-xl bg-brand-cream-200 ring-1 ring-black/5">
+        {/* eslint-disable-next-line @next/next/no-img-element -- previewing an arbitrary storage URL */}
+        <img src={url} alt="" className="h-full w-full object-cover" />
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label="Remove photo"
+          className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white hover:bg-red-600"
+        >
+          <X size={12} />
+        </button>
+      </div>
+      {assign && (
+        <select
+          value={assign.current}
+          onChange={(e) => assign.onChange(e.target.value)}
+          aria-label="Colour for this photo"
+          className="mt-1 w-full rounded-md border border-neutral-200 bg-white px-1 py-0.5 text-[10px] text-neutral-600 focus:border-brand-pink-400 focus:outline-none"
+        >
+          {assign.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      )}
     </div>
   );
 }

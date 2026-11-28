@@ -1,4 +1,5 @@
 import { adminDb } from "@/lib/firebase/admin";
+import { ACTIVE_SHIPPING_STATUSES } from "@/lib/orderStatus";
 import type { Order } from "@/lib/types";
 import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
 
@@ -22,6 +23,7 @@ function toOrder(doc: QueryDocumentSnapshot): Order {
     shippingStatus: data.shippingStatus,
     courier: data.courier === "ncm" || data.courier === "upaya" ? data.courier : null,
     ncmTrackingId: data.ncmTrackingId ?? null,
+    deliveredAt: data.deliveredAt?.toDate?.().toISOString() ?? null,
     createdAt: data.createdAt?.toDate?.().toISOString() ?? new Date(0).toISOString(),
     updatedAt: data.updatedAt?.toDate?.().toISOString() ?? new Date(0).toISOString(),
   };
@@ -43,4 +45,26 @@ export async function findOrdersByPhone(phone: string): Promise<Order[]> {
 export async function getAllOrders(): Promise<Order[]> {
   const snap = await adminDb.collection(COLLECTION).orderBy("createdAt", "desc").get();
   return snap.docs.map(toOrder);
+}
+
+const time = (iso: string) => new Date(iso).getTime();
+
+/**
+ * Orders still in the fulfilment queue (everything except delivered), newest first.
+ * Uses an `in` filter + in-memory sort, so no composite Firestore index is needed.
+ */
+export async function getActiveOrders(): Promise<Order[]> {
+  const snap = await adminDb.collection(COLLECTION).where("shippingStatus", "in", ACTIVE_SHIPPING_STATUSES).get();
+  return snap.docs.map(toOrder).sort((a, b) => time(b.createdAt) - time(a.createdAt));
+}
+
+/**
+ * Completed orders, most recently delivered first. Orders delivered before `deliveredAt` existed
+ * fall back to their last update time, so no data migration is required.
+ */
+export async function getDeliveredOrders(): Promise<Order[]> {
+  const snap = await adminDb.collection(COLLECTION).where("shippingStatus", "==", "delivered").get();
+  return snap.docs
+    .map(toOrder)
+    .sort((a, b) => time(b.deliveredAt ?? b.updatedAt) - time(a.deliveredAt ?? a.updatedAt));
 }

@@ -11,7 +11,8 @@ function parseColors(raw: unknown): ProductColor[] {
     .map((c): ProductColor | null => {
       if (!c || typeof c.name !== "string" || !c.name.trim()) return null;
       const images = Array.isArray(c.images) ? c.images.filter((u: unknown): u is string => typeof u === "string") : [];
-      return { name: c.name, hex: typeof c.hex === "string" && c.hex ? c.hex : null, images };
+      // Older products have no `inStock` on their colours: treat that as in stock.
+      return { name: c.name, hex: typeof c.hex === "string" && c.hex ? c.hex : null, images, inStock: c.inStock !== false };
     })
     .filter((c): c is ProductColor => c !== null);
 }

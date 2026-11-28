@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ShoppingBag, Check, Palette } from "lucide-react";
 import { useCart } from "@/components/cart/CartContext";
+import { getAvailableColors, isProductSoldOut } from "@/lib/stock";
 import type { Product } from "@/lib/types";
 
 const BASE =
@@ -12,9 +13,10 @@ const BASE =
 export default function AddToCartButton({ product, qty = 1 }: { product: Product; qty?: number }) {
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
+  const soldOut = isProductSoldOut(product);
 
   // Products with colour options need a colour first, so send the customer to the product page.
-  if (product.colors.length > 0 && !product.isOutOfStock) {
+  if (getAvailableColors(product).length > 0 && !soldOut) {
     return (
       <Link href={`/product/${product.id}`} className={`${BASE} brand-gradient-bg text-white`}>
         <Palette size={14} />
@@ -24,7 +26,7 @@ export default function AddToCartButton({ product, qty = 1 }: { product: Product
   }
 
   function handleClick() {
-    if (product.isOutOfStock) return;
+    if (soldOut) return;
     if (!addItem(product, qty)) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
@@ -34,11 +36,11 @@ export default function AddToCartButton({ product, qty = 1 }: { product: Product
     <button
       type="button"
       onClick={handleClick}
-      disabled={product.isOutOfStock}
+      disabled={soldOut}
       className={`${BASE} brand-gradient-bg text-white disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:bg-none disabled:text-neutral-500 disabled:hover:scale-100`}
     >
       {added ? <Check size={14} /> : <ShoppingBag size={14} />}
-      {product.isOutOfStock ? "Out of Stock" : added ? "Added to cart" : "Add to Cart"}
+      {soldOut ? "Out of Stock" : added ? "Added to cart" : "Add to Cart"}
     </button>
   );
 }

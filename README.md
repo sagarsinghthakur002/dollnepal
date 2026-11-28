@@ -150,3 +150,15 @@ Customers pick a colour on the product page (the gallery switches to that colour
 saved on the cart line and the order item (`items[].color`, `items[].image`). Products with colours can't be added from the
 product cards — the card links to the product page — and the server rejects an order line without a valid colour.
 Uploaded files that are removed from a product are deleted from Vercel Blob when you save.
+
+
+## Colour stock and delivered orders
+
+- **Per-colour stock:** each product colour has `inStock` (default `true`, so existing products are unaffected). Admin → Products shows
+  a chip per colour — one click flips it between In stock and Out of stock (photos are kept). Out-of-stock colours and their photos are
+  hidden from customers; if every colour is out of stock the product shows as Out of Stock. The server re-checks stock when an order is placed.
+- **Photos per colour:** in the product form every photo has a dropdown to map it to a colour (or back to "General").
+- **Delivered orders:** orders stay in the single `orders` collection (so the order page, tracking, invoices, payment proof and links keep working).
+  Setting shipping status to *delivered* stamps `deliveredAt`; moving it back clears it. Admin → Orders has **Active orders** and **Delivered**
+  tabs (`getActiveOrders()` uses `shippingStatus in [...]`, `getDeliveredOrders()` uses `== "delivered"`; both sort in memory, so no composite
+  index or rules change is needed). Orders delivered before this change show their last-updated date as the delivery date.

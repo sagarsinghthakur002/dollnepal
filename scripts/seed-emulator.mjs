@@ -57,6 +57,11 @@ async function seedProducts() {
       weight: p.weight,
       imageUrl: `/products/${p.id}.svg`,
       imagePath: null,
+      gallery: [],
+      colors: [], // e.g. [{ name: "Pink", hex: "#ef2f87", images: ["https://…"], inStock: true }]
+      discountPercent: 0,
+      isOutOfStock: false,
+      isHidden: false,
       description: p.description,
       trending: p.trending,
       createdAt: FieldValue.serverTimestamp(),

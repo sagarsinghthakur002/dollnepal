@@ -9,8 +9,10 @@ import {
   updateProductAction,
   deleteProductAction,
   toggleProductFlagAction,
+  toggleColorStockAction,
 } from "@/lib/actions/products";
 import { formatNPR } from "@/lib/currency";
+import { isProductSoldOut } from "@/lib/stock";
 import { formatDiscountBadge, getFinalPrice, hasDiscount } from "@/lib/pricing";
 import type { Product } from "@/lib/types";
 
@@ -22,6 +24,19 @@ export default function ProductsManager({ products }: { products: Product[] }) {
   const [, startTransition] = useTransition();
   const [pendingToggle, setPendingToggle] = useState<string | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
+
+  /** One click: flips a single colour between In stock and Out of stock (photos are kept). */
+  function toggleColor(product: Product, colorName: string, inStock: boolean) {
+    const key = `${product.id}:color:${colorName}`;
+    setPendingToggle(key);
+    setToggleError(null);
+    startTransition(async () => {
+      const result = await toggleColorStockAction(product.id, colorName, inStock);
+      if (!result.ok) setToggleError(result.error);
+      router.refresh();
+      setPendingToggle(null);
+    });
+  }
 
   function toggle(product: Product, flag: "isOutOfStock" | "isHidden") {
     const key = `${product.id}:${flag}`;
@@ -89,10 +104,49 @@ export default function ProductsManager({ products }: { products: Product[] }) {
             ) : (
               products.map((product) => (
                 <tr key={product.id} className={`hover:bg-brand-cream-100/60 ${product.isHidden ? "bg-neutral-50 opacity-75" : ""}`}>
-                  <td className="flex items-center gap-3 px-5 py-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- arbitrary Storage/emulator URL thumbnail */}
-                    <img src={product.imageUrl} alt="" className="h-10 w-10 rounded-xl object-cover" />
-                    <span className="font-medium text-neutral-800">{product.name}</span>
+                  <td className="px-5 py-3">
+                    <div className="flex items-start gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- arbitrary Storage/emulator URL thumbnail */}
+                      <img src={product.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl object-cover" />
+                      <div className="min-w-0">
+                        <span className="font-medium text-neutral-800">{product.name}</span>
+                        {product.colors.length > 0 && isProductSoldOut(product) && !product.isOutOfStock && (
+                          <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600">All colours out</span>
+                        )}
+                        {product.colors.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`Colours of ${product.name}`}>
+                            {product.colors.map((c) => {
+                              const key = `${product.id}:color:${c.name}`;
+                              return (
+                                <button
+                                  key={c.name}
+                                  type="button"
+                                  disabled={pendingToggle === key}
+                                  onClick={() => toggleColor(product, c.name, !c.inStock)}
+                                  title={c.inStock ? `${c.name}: in stock — click to mark out of stock` : `${c.name}: out of stock — click to mark in stock`}
+                                  aria-pressed={c.inStock}
+                                  className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2.5 text-[11px] font-semibold ring-1 transition-colors disabled:opacity-50 ${
+                                    c.inStock
+                                      ? "bg-emerald-50 text-emerald-700 ring-emerald-200 hover:bg-emerald-100"
+                                      : "bg-red-50 text-red-600 ring-red-200 line-through hover:bg-red-100"
+                                  }`}
+                                >
+                                  <span
+                                    className={`h-5 w-5 shrink-0 overflow-hidden rounded-full bg-neutral-200 ${c.inStock ? "" : "opacity-50 grayscale"}`}
+                                    style={c.hex && !c.images[0] ? { backgroundColor: c.hex } : undefined}
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element -- tiny colour thumbnail */}
+                                    {c.images[0] && <img src={c.images[0]} alt="" className="h-full w-full object-cover" />}
+                                  </span>
+                                  {c.name}
+                                  <span className="font-normal no-underline">{c.inStock ? "· In stock" : "· Out"}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </td>
                   <td className="px-5 py-3 text-neutral-600">{product.category}</td>
                   <td className="px-5 py-3 text-neutral-600">

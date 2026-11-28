@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Gift, Flower2, PartyPopper, Package } from "lucide-react";
+import { isProductSoldOut } from "@/lib/stock";
 import type { Product } from "@/lib/types";
 
 const TILES = [
@@ -32,7 +33,7 @@ export default function CategoryShowcase({ products }: { products: Product[] }) 
       <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4">
         {TILES.map(({ label, value, icon: Icon, blurb }) => {
           const inCategory = products.filter((p) => p.category === value);
-          const cover = inCategory.find((p) => !p.isOutOfStock) ?? inCategory[0];
+          const cover = inCategory.find((p) => !isProductSoldOut(p)) ?? inCategory[0];
           return (
             <li key={value}>
               <Link

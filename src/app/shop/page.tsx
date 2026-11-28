@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import CategoryFilter from "@/components/CategoryFilter";
 import ProductGrid from "@/components/ProductGrid";
+import { isProductSoldOut } from "@/lib/stock";
 import { getAllProducts, getProductsByCategory } from "@/lib/data/products";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function ShopPage({
   const active = category && ["Doll", "Bouquet", "Gifts", "Combo"].includes(category) ? category : "All";
 
   const all = active === "All" ? await getAllProducts() : await getProductsByCategory(active);
-  const products = inStockOnly ? all.filter((p) => !p.isOutOfStock) : all;
+  const products = inStockOnly ? all.filter((p) => !isProductSoldOut(p)) : all;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">

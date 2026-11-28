@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import { getFinalPrice, hasDiscount } from "@/lib/pricing";
+import { getAvailableColors, isProductSoldOut } from "@/lib/stock";
 import type { CartItem, Product } from "@/lib/types";
 
 const STORAGE_KEY = "dollnepal_cart";
@@ -53,7 +54,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, hydrated]);
 
   const addItem = useCallback((product: Product, qty = 1, variant?: { color: string; image: string }): boolean => {
-    if (product.isOutOfStock) return false; // out-of-stock products can never enter the cart
+    if (isProductSoldOut(product)) return false; // sold-out products can never enter the cart
+    // Products with colours need an in-stock colour; out-of-stock colours can't be added.
+    if (getAvailableColors(product).length > 0) {
+      const chosen = product.colors.find((c) => c.name === variant?.color);
+      if (!chosen || !chosen.inStock) return false;
+    }
     const discounted = hasDiscount(product.discountPercent);
     const key = cartItemKey({ productId: product.id, color: variant?.color });
     setItems((prev) => {

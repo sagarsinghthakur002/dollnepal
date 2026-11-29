@@ -8,7 +8,7 @@ import { getAvailableColors, isProductSoldOut } from "@/lib/stock";
 import type { Product } from "@/lib/types";
 
 const BASE =
-  "inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-transform hover:scale-[1.03] sm:text-[13px]";
+  "inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-transform hover:scale-[1.03] sm:text-[13px]";
 
 export default function AddToCartButton({ product, qty = 1 }: { product: Product; qty?: number }) {
   const { addItem } = useCart();

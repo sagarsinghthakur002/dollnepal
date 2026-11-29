@@ -115,6 +115,22 @@ export interface TrackingStep {
 }
 
 export interface HeroSettings {
-  imageUrl: string | null; // festival / banner background; null = solid fallback colour
+  imageUrl: string | null; // desktop / tablet banner (md and up); null = solid fallback colour
   imagePath: string | null; // Vercel Blob URL when uploaded (for cleanup), null for external URLs
+  mobileImageUrl: string | null; // optional phone banner (below md); null = the desktop banner is used on phones too
+  mobileImagePath: string | null; // Vercel Blob URL when the mobile banner was uploaded, null for external URLs
+}
+
+/** Minimal, customer-safe view of an order, used by the "recent orders" list on the track page. */
+export interface OrderSummary {
+  orderId: string;
+  createdAt: string; // ISO
+  total: number;
+  itemCount: number;
+  firstItemName: string;
+  firstItemImage: string | null;
+  paymentStatus: PaymentStatus;
+  shippingStatus: ShippingStatus;
+  /** True while the customer may still delete the order themselves (unpaid, not yet handed to a courier). */
+  canDelete: boolean;
 }

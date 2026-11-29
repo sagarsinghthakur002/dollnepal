@@ -7,7 +7,11 @@ import { adminDb } from "@/lib/firebase/admin";
 import { requireAdminSession } from "@/lib/actions/auth";
 import { getOrderById } from "@/lib/data/orders";
 import { sendAdminNewOrderEmail } from "@/lib/email";
-import { isPaymentStatus, isShippingStatus } from "@/lib/orderStatus";
+import { head } from "@vercel/blob";
+import { deleteBlobQuietly, deleteOrderProofBlobs, isVercelBlobUrl } from "@/lib/blob";
+import { canCustomerDeleteOrder, isPaymentStatus, isShippingStatus } from "@/lib/orderStatus";
+import { isPayTab } from "@/lib/paymentMethods";
+import { PROOF_MAX_BYTES } from "@/lib/proofFile";
 import { getFinalPrice, normalizeDiscountPercent } from "@/lib/pricing";
 import { generateOrderId } from "@/lib/orderId";
 import { getBranches, getDeliveryRates, NcmNotConfiguredError, type NcmBranch } from "@/lib/ncm-rates";
@@ -20,7 +24,7 @@ import {
   totalWeightKg,
   type DeliveryRegion,
 } from "@/lib/shipping";
-import type { CartItem, DeliveryMethod, OrderCustomer, PaymentOption, PaymentStatus, ShippingStatus } from "@/lib/types";
+import type { CartItem, DeliveryMethod, OrderCustomer, OrderSummary, PaymentOption, PaymentStatus, ShippingStatus } from "@/lib/types";
 
 /** Where and how the parcel goes: NCM city + home/branch (live NCM rate), or the fixed Inside/Outside Valley fallback. */
 export type DeliverySelection =
@@ -170,29 +174,46 @@ export async function createOrderAction(
   }
 }
 
+const ORDER_ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
+
+/**
+ * Records the customer's payment screenshot and moves the order to "pending_verification"
+ * (shown as "Verifying payment" to the customer and flagged for the admin).
+ * Calling it again with a new screenshot replaces the old one (e.g. the wrong image was sent).
+ */
 export async function markPaymentSubmittedAction(
   orderId: string,
   paymentMethod: "esewa" | "khalti" | "bank",
   paymentProofUrl: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
+    if (!ORDER_ID_RE.test(orderId)) throw new Error("Order not found.");
+    if (!isPayTab(paymentMethod)) throw new Error("Please choose how you paid.");
+
     const ref = adminDb.collection("orders").doc(orderId);
     const existing = await ref.get();
     if (!existing.exists) throw new Error("Order not found.");
-    if (existing.data()?.paymentStatus === "paid") throw new Error("This order is already paid.");
+    const current = existing.data()!;
+    if (current.paymentStatus === "paid") throw new Error("This order is already paid.");
+    if (current.paymentStatus === "refunded") throw new Error("This order was refunded, so it can't take a new payment.");
+    if (current.shippingStatus === "cancelled") throw new Error("This order was cancelled.");
 
-    // The proof must be a blob uploaded for this order via /api/upload-proof.
+    // The proof must be a blob uploaded for this order via /api/upload-proof...
     let proofOk = false;
     try {
-      const u = new URL(paymentProofUrl);
-      proofOk =
-        u.protocol === "https:" &&
-        u.hostname.endsWith(".public.blob.vercel-storage.com") &&
-        decodeURIComponent(u.pathname).startsWith(`/payment-proofs/${orderId}/`);
+      proofOk = isVercelBlobUrl(paymentProofUrl) && decodeURIComponent(new URL(paymentProofUrl).pathname).startsWith(`/payment-proofs/${orderId}/`);
     } catch {
       proofOk = false;
     }
     if (!proofOk) throw new Error("Please upload your payment screenshot before submitting.");
+
+    // ...and it must really exist in storage as a small JPG/PNG (the upload token only vouches for the request).
+    const meta = await head(paymentProofUrl).catch(() => null);
+    if (!meta || !/^image\/(jpeg|png)$/.test(meta.contentType) || meta.size > PROOF_MAX_BYTES) {
+      throw new Error("We couldn't find your uploaded screenshot. Please upload it again.");
+    }
+
+    const previousProof = (current.paymentProofUrl as string | null | undefined) ?? null;
 
     await ref.update({
       paymentStatus: "pending_verification" satisfies PaymentStatus,
@@ -202,12 +223,15 @@ export async function markPaymentSubmittedAction(
       updatedAt: FieldValue.serverTimestamp(),
     });
 
+    // A replaced screenshot is no longer needed.
+    if (previousProof && previousProof !== paymentProofUrl) await deleteBlobQuietly(previousProof);
+
     revalidatePath(`/order/${orderId}`);
     revalidatePath(`/order/${orderId}/thank-you`);
     revalidatePath("/admin/orders");
 
     // Instant "New Order Received!" email to the admin (once, on the first payment submission).
-    if (existing.data()?.paymentStatus === "unpaid") {
+    if (current.paymentStatus === "unpaid") {
       const updated = await getOrderById(orderId);
       if (updated) await sendAdminNewOrderEmail(updated, "paid");
     }
@@ -258,5 +282,113 @@ export async function updateOrderStatusAction(
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to update order." };
+  }
+}
+
+function revalidateAfterDelete(orderId: string) {
+  revalidatePath("/admin/orders");
+  revalidatePath(`/order/${orderId}`);
+  revalidatePath(`/order/${orderId}/thank-you`);
+  revalidatePath("/track");
+}
+
+/**
+ * ADMIN: permanently delete an order and its payment screenshots.
+ * Irreversible, so the admin UI asks for confirmation first (and the order ID for paid orders).
+ */
+export async function deleteOrderAction(orderId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await requireAdminSession();
+    if (!ORDER_ID_RE.test(orderId)) throw new Error("Order not found.");
+
+    const ref = adminDb.collection("orders").doc(orderId);
+    if (!(await ref.get()).exists) throw new Error("This order has already been deleted.");
+
+    await ref.delete();
+    await deleteOrderProofBlobs(orderId);
+
+    revalidateAfterDelete(orderId);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Failed to delete the order." };
+  }
+}
+
+const phoneDigits = (v: string) => v.replace(/\D/g, "");
+/** Compares phone numbers ignoring spaces, dashes and a country code prefix (last 10 digits). */
+const samePhone = (a: string, b: string) => {
+  const x = phoneDigits(a).slice(-10);
+  const y = phoneDigits(b).slice(-10);
+  return x.length >= 7 && x === y;
+};
+
+/**
+ * CUSTOMER: delete their own order. Customers have no accounts, so this needs the order ID plus the phone number
+ * used at checkout, and only works while the order is still untouched (unpaid, not with a courier).
+ * Anything further along must go through the shop.
+ */
+export async function deleteMyOrderAction(orderId: string, phone: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    if (!ORDER_ID_RE.test(orderId)) throw new Error("Order not found.");
+    const ref = adminDb.collection("orders").doc(orderId);
+    const snap = await ref.get();
+    if (!snap.exists) throw new Error("This order has already been removed.");
+    const data = snap.data()!;
+
+    if (typeof phone !== "string" || !samePhone(phone, String(data.customer?.phone ?? ""))) {
+      throw new Error("That phone number doesn't match this order. Use the number you entered at checkout.");
+    }
+    if (!canCustomerDeleteOrder(data as Parameters<typeof canCustomerDeleteOrder>[0])) {
+      throw new Error("This order has a payment or shipment on it, so it can't be deleted here. Message us on WhatsApp and we'll help.");
+    }
+
+    await ref.delete();
+    await deleteOrderProofBlobs(orderId);
+
+    revalidateAfterDelete(orderId);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Failed to delete the order." };
+  }
+}
+
+/**
+ * CUSTOMER: status cards for the order IDs saved on this device ("recent orders" on the track page).
+ * Returns only customer-safe fields; IDs that no longer exist come back in `missing` so the device can forget them.
+ */
+export async function getOrderSummariesAction(
+  orderIds: string[]
+): Promise<{ orders: OrderSummary[]; missing: string[] }> {
+  const ids = Array.from(new Set((Array.isArray(orderIds) ? orderIds : []).filter((id) => typeof id === "string" && ORDER_ID_RE.test(id)))).slice(0, 10);
+  if (!ids.length) return { orders: [], missing: [] };
+
+  try {
+    const snaps = await adminDb.getAll(...ids.map((id) => adminDb.collection("orders").doc(id)));
+    const orders: OrderSummary[] = [];
+    const missing: string[] = [];
+    for (const snap of snaps) {
+      if (!snap.exists) {
+        missing.push(snap.id);
+        continue;
+      }
+      const d = snap.data()!;
+      const items = Array.isArray(d.items) ? (d.items as { name?: string; image?: string; qty?: number }[]) : [];
+      orders.push({
+        orderId: snap.id,
+        createdAt: d.createdAt?.toDate?.().toISOString() ?? new Date(0).toISOString(),
+        total: Number(d.total) || 0,
+        itemCount: items.reduce((sum, i) => sum + (Number(i.qty) || 1), 0),
+        firstItemName: items[0]?.name ?? "Order",
+        firstItemImage: items[0]?.image ?? null,
+        paymentStatus: isPaymentStatus(d.paymentStatus) ? d.paymentStatus : "unpaid",
+        shippingStatus: isShippingStatus(d.shippingStatus) ? d.shippingStatus : "processing",
+        canDelete: canCustomerDeleteOrder(d as Parameters<typeof canCustomerDeleteOrder>[0]),
+      });
+    }
+    orders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return { orders, missing };
+  } catch {
+    // Can't reach the database: show nothing rather than wrongly telling the device an order is gone.
+    return { orders: [], missing: [] };
   }
 }

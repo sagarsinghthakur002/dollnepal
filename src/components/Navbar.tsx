@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
-import { Menu, X, ShoppingBag } from "lucide-react";
+import { Menu, X, ShoppingBag, Search } from "lucide-react";
 import { useCart } from "@/components/cart/CartContext";
 import InstallAppButton from "@/components/InstallAppButton";
+import ProductSearch from "@/components/ProductSearch";
 import { SITE_INFO } from "@/lib/siteInfo";
 
 const NAV_LINKS = [
@@ -20,6 +21,7 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const { count } = useCart();
@@ -34,8 +36,23 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Press "/" anywhere (outside a text field) to start searching.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setOpen(false);
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // On the home page the bar floats transparently over the hero banner until the page is scrolled.
-  const transparent = isHome && !scrolled && !open;
+  const transparent = isHome && !scrolled && !open && !searchOpen;
 
   return (
     <header
@@ -101,6 +118,21 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setSearchOpen((v) => !v);
+            }}
+            aria-label={searchOpen ? "Close search" : "Search products"}
+            aria-expanded={searchOpen}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+              transparent ? "bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-sm" : "bg-brand-cream-100 text-brand-pink-600 ring-1 ring-black/5 hover:bg-brand-pink-50"
+            }`}
+          >
+            {searchOpen ? <X size={20} /> : <Search size={20} />}
+          </button>
+
           <Link
             href="/cart"
             className={`relative inline-flex min-h-11 items-center gap-1.5 rounded-full brand-gradient-bg px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition-transform hover:scale-105 ${
@@ -121,7 +153,10 @@ export default function Navbar() {
             className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors lg:hidden ${
               transparent ? "bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-sm" : "text-brand-pink-600"
             }`}
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => {
+              setSearchOpen(false);
+              setOpen((v) => !v);
+            }}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
           >
@@ -129,6 +164,12 @@ export default function Navbar() {
           </button>
         </div>
       </nav>
+
+      {searchOpen && (
+        <div className="border-t border-brand-pink-100 bg-white px-4 pb-3 pt-3 shadow-lg sm:px-6">
+          <ProductSearch onClose={() => setSearchOpen(false)} />
+        </div>
+      )}
 
       {open && (
         <div className="border-t border-brand-pink-100 bg-white lg:hidden">

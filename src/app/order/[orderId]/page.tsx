@@ -4,10 +4,14 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import CourierTracking from "@/components/track/CourierTracking";
+import CancelOrderButton from "@/components/order/CancelOrderButton";
 import PaymentTabs from "@/components/order/PaymentTabs";
+import RememberOrder from "@/components/order/RememberOrder";
+import { PaymentBadge, ShippingBadge } from "@/components/order/StatusBadge";
 import WhatsAppInvoiceButton from "@/components/order/WhatsAppInvoiceButton";
 import { formatNPR } from "@/lib/currency";
 import { getOrderById } from "@/lib/data/orders";
+import { canCustomerDeleteOrder } from "@/lib/orderStatus";
 import { describeDelivery } from "@/lib/shipping";
 
 export const dynamic = "force-dynamic";
@@ -28,15 +32,31 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+      <RememberOrder orderId={order.orderId} />
+
       <header className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-wide text-brand-purple-600">Order placed successfully</p>
-        <h1 className="mt-1 font-display text-3xl font-semibold text-neutral-900">{order.orderId}</h1>
-        <Link href={`/track?orderId=${order.orderId}`} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-pink-600 hover:underline">
+        <div className="flex flex-wrap items-center gap-2">
+          <PaymentBadge status={order.paymentStatus} />
+          <ShippingBadge status={order.shippingStatus} />
+        </div>
+        <h1 className="mt-3 font-display text-3xl font-semibold text-neutral-900">Order {order.orderId}</h1>
+        <p className="mt-1 max-w-xl text-sm text-neutral-600">
+          {order.shippingStatus === "cancelled"
+            ? "This order was cancelled."
+            : order.paymentStatus === "unpaid"
+              ? "Your order is placed. Pay and upload your screenshot below to confirm it."
+              : order.paymentStatus === "pending_verification"
+                ? "We have your payment screenshot and are verifying it."
+                : order.paymentStatus === "paid"
+                  ? "Your payment is confirmed. We're getting your order ready."
+                  : "Thanks for shopping with DollNepal."}
+        </p>
+        <Link href={`/track?orderId=${order.orderId}`} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-pink-600 hover:underline">
           Track this order <ArrowRight size={14} />
         </Link>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
         <div className="space-y-6 lg:col-span-2">
           <article className="rounded-3xl bg-white p-6 shadow-card ring-1 ring-black/5 sm:p-8">
             <h2 className="font-display text-lg font-semibold text-neutral-900">Items</h2>
@@ -92,9 +112,17 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           )}
 
           <WhatsAppInvoiceButton order={order} orderUrl={orderUrl} />
+
+          {canCustomerDeleteOrder(order) && (
+            <div className="rounded-3xl border border-dashed border-neutral-300 p-4 text-center sm:p-5">
+              <p className="text-sm text-neutral-600">Changed your mind? You haven&apos;t paid, so you can delete this order.</p>
+              <CancelOrderButton orderId={order.orderId} />
+            </div>
+          )}
         </div>
 
-        <div>
+        {/* On phones the payment step comes first, so it's the first thing seen after placing an order. */}
+        <div className={order.paymentStatus === "paid" ? "" : "order-first lg:order-none"}>
           <PaymentTabs orderId={order.orderId} paymentStatus={order.paymentStatus} order={order} />
         </div>
       </div>

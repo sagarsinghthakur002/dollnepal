@@ -6,24 +6,38 @@ import { HERO_FALLBACK_COLOR } from "@/lib/constants";
 
 /**
  * Full-width, full-cover hero. The background is the festival banner set in
- * Admin -> Hero banner; without one it falls back to solid #2C3480.
+ * Admin -> Hero banner. Phones (< md) get the dedicated mobile banner when one is set;
+ * tablets/desktops get the desktop banner; with only one of them set, that one is used everywhere.
+ * Without any banner it falls back to solid #2C3480.
  * A dark gradient overlay keeps the white text readable on any image.
  */
-export default function Hero({ backgroundUrl }: { backgroundUrl?: string | null }) {
+export default function Hero({
+  backgroundUrl,
+  mobileBackgroundUrl,
+}: {
+  backgroundUrl?: string | null;
+  mobileBackgroundUrl?: string | null;
+}) {
+  const desktopSrc = backgroundUrl || mobileBackgroundUrl || null;
+  // A separate phone source is only needed when it differs from what the <img> already shows.
+  const mobileSrc = mobileBackgroundUrl && mobileBackgroundUrl !== desktopSrc ? mobileBackgroundUrl : null;
+
   return (
     <section
       className="relative isolate w-full overflow-hidden"
       style={{ backgroundColor: HERO_FALLBACK_COLOR }}
     >
-      {backgroundUrl && (
-        // Plain <img> (not next/image) so any https image URL the admin pastes works without next.config changes.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={backgroundUrl}
-          alt=""
-          fetchPriority="high"
-          className="absolute inset-0 -z-20 h-full w-full object-cover"
-        />
+      {desktopSrc && (
+        // Plain <picture>/<img> (not next/image) so any https image URL the admin pastes works without next.config changes.
+        <picture>
+          {mobileSrc && <source media="(max-width: 767px)" srcSet={mobileSrc} />}
+          <img
+            src={desktopSrc}
+            alt=""
+            fetchPriority="high"
+            className="absolute inset-0 -z-20 h-full w-full object-cover"
+          />
+        </picture>
       )}
       {/* Contrast overlay: darker behind the text (left / bottom on mobile), lighter over the picture. */}
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/70 via-black/45 to-black/25 md:bg-gradient-to-r md:from-black/70 md:via-black/45 md:to-black/15" />

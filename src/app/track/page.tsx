@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PackageSearch } from "lucide-react";
+import RecentOrders from "@/components/track/RecentOrders";
 import TrackForm from "@/components/track/TrackForm";
 import { isTrackMode, lookupTracking, type TrackMode } from "@/lib/tracking";
 
@@ -11,10 +12,10 @@ export const metadata: Metadata = {
     "Track your DollNepal order by Order ID, Nepal Can Move (NCM) tracking ID or Upaya tracking ID.",
 };
 
-type SearchParams = { orderId?: string; mode?: string; id?: string };
+type SearchParams = { orderId?: string; mode?: string; id?: string; removed?: string };
 
 export default async function TrackPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const { orderId, mode, id } = await searchParams;
+  const { orderId, mode, id, removed } = await searchParams;
 
   // Deep links: /track?orderId=DN-123 (existing links) or /track?mode=ncm&id=123.
   let initialMode: TrackMode = "order";
@@ -44,6 +45,8 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
         initialValue={initialValue}
         initialResult={initialResult}
       />
+
+      <RecentOrders removedNotice={removed === "1"} />
     </main>
   );
 }

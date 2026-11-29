@@ -1,60 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Image from "next/image";
-import { upload } from "@vercel/blob/client";
-import { Copy, Check, BadgeCheck, UploadCloud, X } from "lucide-react";
-import { markPaymentSubmittedAction } from "@/lib/actions/orders";
+import { useState } from "react";
+import Link from "next/link";
+import { BadgeCheck, Ban, Clock3, Loader2, RotateCcw } from "lucide-react";
 import { formatNPR } from "@/lib/currency";
+import PaymentQrSelector from "@/components/order/PaymentQrSelector";
+import { PAY_METHODS, isPayTab, type PayTab } from "@/lib/paymentMethods";
+import { ProofUploader, SubmitProgress, useProofSubmit, type Proof } from "@/components/order/proof";
 import DownloadInvoiceButton from "@/components/order/DownloadInvoiceButton";
 import type { Order, PaymentStatus } from "@/lib/types";
 
-type PayTab = "esewa" | "khalti" | "bank";
+/* ------------------------------------------------------------------ */
+/* Panels per payment state                                            */
+/* ------------------------------------------------------------------ */
 
-const PAY_METHODS: Record<
-  PayTab,
-  {
-    label: string;
-    qr: string;
-    alt: string;
-    holder: string;
-    copyValue: string;
-    copyLabel: string;
-    details?: { label: string; value: string }[];
-  }
-> = {
-  esewa: {
-    label: "eSewa",
-    qr: "/payment/esewa-qr.png",
-    alt: "eSewa QR code for Sagar Thakur",
-    holder: "Sagar Thakur",
-    copyValue: "9823407226",
-    copyLabel: "9823407226",
-  },
-  khalti: {
-    label: "Khalti",
-    qr: "/payment/khalti-qr.png",
-    alt: "Khalti QR code for Sagar Thakur",
-    holder: "Sagar Thakur",
-    copyValue: "9823407226",
-    copyLabel: "9823407226",
-  },
-  bank: {
-    label: "Prabhu Bank",
-    qr: "/payment/prabhu-qr.png",
-    alt: "Prabhu Bank QR code for Sagar Thakur",
-    holder: "SAGAR THAKUR",
-    copyValue: "1140198400600015",
-    copyLabel: "1140198400600015",
-    details: [
-      { label: "Bank", value: "Prabhu Bank" },
-      { label: "Account Holder", value: "SAGAR THAKUR" },
-      { label: "Account Number", value: "1140198400600015" },
-      { label: "Branch", value: "TEKU BRANCH" },
-    ],
-  },
-};
+const fmtDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kathmandu" });
+
+function StepHeading({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <h3 className="flex items-center gap-2.5 font-display text-base font-semibold text-neutral-900">
+      <span className="flex h-6 w-6 items-center justify-center rounded-full brand-gradient-bg text-xs font-bold text-white" aria-hidden>
+        {n}
+      </span>
+      {children}
+    </h3>
+  );
+}
 
 export default function PaymentTabs({
   orderId,
@@ -65,86 +37,10 @@ export default function PaymentTabs({
   paymentStatus: PaymentStatus;
   order: Order;
 }) {
-  const router = useRouter();
-  const [tab, setTab] = useState<PayTab>("esewa");
-  const method = PAY_METHODS[tab];
-  const [copied, setCopied] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [proofFile, setProofFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [progress, setProgress] = useState<number | null>(null);
-
-  // Local preview of the chosen screenshot; revoke the object URL when replaced.
-  useEffect(() => {
-    if (!proofFile) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPreviewUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(proofFile);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [proofFile]);
-
-  function handleProofChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    setFileError(null);
-    if (!file) return;
-    const okType = ["image/jpeg", "image/png"].includes(file.type) || /\.(jpe?g|png)$/i.test(file.name);
-    if (!okType) {
-      setFileError("Please choose a .jpg, .jpeg or .png image.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setFileError("Image is too large (max 5 MB).");
-      return;
-    }
-    setProofFile(file);
-    setConfirming(false);
-  }
-
-  function copyId(value: string) {
-    navigator.clipboard?.writeText(value).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }
-
-  async function handleConfirmPaid() {
-    if (!proofFile) return;
-    setSubmitting(true);
-    setSubmitError(null);
-    try {
-      const safeName = proofFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const blob = await upload(`payment-proofs/${orderId}/${Date.now()}-${safeName}`, proofFile, {
-        access: "public",
-        handleUploadUrl: "/api/upload-proof",
-        clientPayload: orderId,
-        contentType: proofFile.type || undefined,
-        onUploadProgress: (p) => setProgress(Math.round(p.percentage)),
-      });
-      const result = await markPaymentSubmittedAction(orderId, tab, blob.url);
-      if (!result.ok) {
-        setSubmitError(result.error);
-        return;
-      }
-      router.push(`/order/${orderId}/thank-you`);
-    } catch {
-      setSubmitError("Upload failed. Please check your connection and try again.");
-    } finally {
-      setSubmitting(false);
-      setProgress(null);
-      setConfirming(false);
-    }
-  }
-
   if (paymentStatus === "paid") {
     return (
       <div className="rounded-3xl bg-emerald-50 p-6 text-center ring-1 ring-emerald-200">
-        <BadgeCheck size={28} className="mx-auto text-emerald-600" />
+        <BadgeCheck size={28} className="mx-auto text-emerald-600" aria-hidden />
         <p className="mt-2 font-display text-lg font-semibold text-emerald-800">Payment confirmed</p>
         <p className="text-sm text-emerald-700">Thank you! Your order is being processed.</p>
         <div className="mt-4"><DownloadInvoiceButton order={order} /></div>
@@ -152,169 +48,152 @@ export default function PaymentTabs({
     );
   }
 
-  if (paymentStatus === "pending_verification") {
+  if (paymentStatus === "refunded") {
     return (
-      <div className="rounded-3xl bg-amber-50 p-6 text-center ring-1 ring-amber-200">
-        <BadgeCheck size={28} className="mx-auto text-amber-600" />
-        <p className="mt-2 font-display text-lg font-semibold text-amber-800">Payment pending verification</p>
-        <p className="text-sm text-amber-700">
-          We&apos;ve received your confirmation and are verifying your payment. We&apos;ll message you on WhatsApp shortly.
-        </p>
-        <div className="mt-4"><DownloadInvoiceButton order={order} /></div>
+      <div className="rounded-3xl bg-white p-6 text-center shadow-card ring-1 ring-black/5">
+        <RotateCcw size={26} className="mx-auto text-red-500" aria-hidden />
+        <p className="mt-2 font-display text-lg font-semibold text-neutral-900">Payment refunded</p>
+        <p className="mt-1 text-sm text-neutral-500">This payment was refunded, so there&apos;s nothing left to pay on this order.</p>
+        <Link href="/shop" className="mt-4 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold text-brand-purple-600 hover:bg-brand-purple-50">
+          Back to the shop
+        </Link>
       </div>
     );
   }
 
-  return (
-    <div className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-8">
-      <h2 className="font-display text-lg font-semibold text-neutral-900">Pay with</h2>
+  if (order.shippingStatus === "cancelled") {
+    return (
+      <div className="rounded-3xl bg-white p-6 text-center shadow-card ring-1 ring-black/5">
+        <Ban size={26} className="mx-auto text-red-500" aria-hidden />
+        <p className="mt-2 font-display text-lg font-semibold text-neutral-900">This order was cancelled</p>
+        <p className="mt-1 text-sm text-neutral-500">No payment is needed. Message us on WhatsApp if this looks wrong.</p>
+      </div>
+    );
+  }
 
-      <div className="mt-3 rounded-2xl bg-brand-cream-100 px-4 py-3 text-sm">
-        <p className="flex items-center justify-between font-semibold text-neutral-900">
-          <span>{order.paymentOption === "cod" ? "Amount to pay now (delivery fee)" : "Amount to pay"}</span>
-          <span className="text-brand-pink-600">{formatNPR(order.payNow)}</span>
+  if (paymentStatus === "pending_verification") return <PendingPanel orderId={orderId} order={order} />;
+
+  return <PayPanel orderId={orderId} order={order} />;
+}
+
+/** Screenshot sent, waiting for the shop: show what was sent and let the customer swap it for a better one. */
+function PendingPanel({ orderId, order }: { orderId: string; order: Order }) {
+  const [replacing, setReplacing] = useState(false);
+  const [proof, setProof] = useState<Proof | null>(null);
+  const { phase, progress, error, submit } = useProofSubmit(orderId);
+  const busy = phase !== "idle";
+  const method: PayTab = isPayTab(order.paymentMethod) ? order.paymentMethod : "esewa";
+
+  return (
+    <div className="rounded-3xl bg-amber-50 p-5 ring-1 ring-amber-200 sm:p-6">
+      <div className="text-center">
+        <Clock3 size={28} className="mx-auto text-amber-600" aria-hidden />
+        <p className="mt-2 font-display text-lg font-semibold text-amber-900">Verifying your payment</p>
+        <p className="mt-1 text-sm text-amber-800">
+          We&apos;ve received your screenshot{order.paymentProofUploadedAt ? ` (${fmtDateTime(order.paymentProofUploadedAt)})` : ""}. We&apos;ll check it and message you on WhatsApp shortly.
+        </p>
+      </div>
+
+      {order.paymentProofUrl && (
+        <a href={order.paymentProofUrl} target="_blank" rel="noopener noreferrer" className="mt-4 block rounded-2xl bg-white p-2 ring-1 ring-amber-200" aria-label="Open your payment screenshot in a new tab">
+          {/* eslint-disable-next-line @next/next/no-img-element -- arbitrary customer-uploaded blob */}
+          <img src={order.paymentProofUrl} alt="Your payment screenshot" className="mx-auto max-h-48 rounded-xl object-contain" />
+        </a>
+      )}
+
+      <div className="mt-4"><DownloadInvoiceButton order={order} /></div>
+
+      <div className="mt-4 border-t border-amber-200 pt-3 text-center">
+        {replacing ? (
+          <div className="space-y-3 text-left">
+            <ProofUploader onChange={setProof} disabled={busy} />
+            <button
+              type="button"
+              disabled={!proof || busy}
+              onClick={() => proof && submit(proof, method, "stay")}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-900 px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busy && <Loader2 size={16} className="animate-spin" aria-hidden />}
+              Send new screenshot
+            </button>
+            <SubmitProgress phase={phase} progress={progress} />
+            {error && <p role="alert" className="text-xs font-medium text-red-600">{error}</p>}
+            <button type="button" onClick={() => setReplacing(false)} disabled={busy} className="min-h-11 w-full text-sm font-semibold text-amber-800 hover:underline disabled:opacity-50">
+              Keep the current one
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setReplacing(true)} className="min-h-11 rounded-full px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100">
+            Sent the wrong screenshot? Replace it
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Unpaid order: QR codes / account details, then upload + submit the screenshot. */
+function PayPanel({ orderId, order }: { orderId: string; order: Order }) {
+  const [tab, setTab] = useState<PayTab>("esewa");
+  const [proof, setProof] = useState<Proof | null>(null);
+  const { phase, progress, error, submit } = useProofSubmit(orderId);
+  const busy = phase !== "idle";
+  const method = PAY_METHODS[tab];
+
+  return (
+    <div className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-6 lg:sticky lg:top-32">
+      <h2 className="font-display text-xl font-semibold text-neutral-900">Complete your payment</h2>
+
+      <div className="mt-3 rounded-2xl bg-brand-cream-100 px-4 py-3">
+        <p className="flex items-baseline justify-between gap-3 font-semibold text-neutral-900">
+          <span className="text-sm">{order.paymentOption === "cod" ? "Pay now (delivery fee)" : "Amount to pay"}</span>
+          <span className="font-display text-2xl text-brand-pink-600">{formatNPR(order.payNow)}</span>
         </p>
         {order.paymentOption === "cod" && (
-          <p className="mt-1 text-xs text-neutral-500">
-            Pay {formatNPR(order.payOnDelivery)} in cash when your parcel arrives.
-          </p>
+          <p className="mt-1 text-xs text-neutral-500">Pay {formatNPR(order.payOnDelivery)} in cash when your parcel arrives.</p>
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        {(Object.keys(PAY_METHODS) as PayTab[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => { setTab(key); setCopied(false); }}
-            className={`min-h-11 rounded-full px-2 py-2.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
-              tab === key ? "brand-gradient-bg text-white shadow-soft" : "bg-neutral-100 text-neutral-600"
-            }`}
-          >
-            {PAY_METHODS[key].label}
-          </button>
-        ))}
-      </div>
+      {/* Step 1 — pay */}
+      <div className="mt-6">
+        <StepHeading n={1}>Send the payment</StepHeading>
 
-      <div className="mt-6 flex flex-col items-center text-center">
-        <div className="relative aspect-square w-full max-w-[16rem] overflow-hidden rounded-2xl bg-white p-2 ring-1 ring-neutral-200">
-          <Image
-            src={method.qr}
-            alt={method.alt}
-            fill
-            sizes="(max-width: 768px) 70vw, 256px"
-            className="object-contain p-2"
-          />
+        <div className="mt-3">
+          <PaymentQrSelector tab={tab} onTabChange={setTab} amount={order.payNow} />
         </div>
+      </div>
 
-        {method.details ? (
-          <dl className="mt-4 grid w-full grid-cols-1 gap-3 rounded-2xl bg-neutral-50 p-4 text-left text-sm sm:grid-cols-2">
-            {method.details.map((d) => (
-              <div key={d.label} className="min-w-0">
-                <dt className="text-xs text-neutral-500">{d.label}</dt>
-                <dd className="break-words font-semibold text-neutral-900">{d.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <div className="mt-4 w-full rounded-2xl bg-neutral-50 p-4 text-sm">
-            <p className="text-xs text-neutral-500">Display name</p>
-            <p className="font-semibold text-neutral-900">{method.holder}</p>
-            <p className="mt-2 text-xs text-neutral-500">Mobile / ID</p>
-            <p className="font-semibold text-neutral-900">{method.copyLabel}</p>
-          </div>
-        )}
+      {/* Step 2 — screenshot */}
+      <div className="mt-7">
+        <StepHeading n={2}>Upload your screenshot</StepHeading>
+        <p className="mb-3 mt-1 text-xs text-neutral-500">Show the successful payment screen, including the amount and the time.</p>
+        <ProofUploader onChange={setProof} disabled={busy} />
+      </div>
 
+      {/* Step 3 — submit */}
+      <div className="mt-7">
+        <StepHeading n={3}>Submit</StepHeading>
         <button
           type="button"
-          onClick={() => copyId(method.copyValue)}
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-neutral-100 px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-200 sm:w-auto"
+          disabled={!proof || busy}
+          onClick={() => proof && submit(proof, tab, "thank-you")}
+          className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-900 px-6 py-3.5 text-sm font-semibold text-white transition-transform hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
         >
-          {copied ? <Check size={14} /> : <Copy size={14} />}
-          {copied ? "Copied" : tab === "bank" ? `Copy account number` : `Copy mobile number`}
+          {busy && <Loader2 size={16} className="animate-spin" aria-hidden />}
+          {phase === "uploading" ? "Uploading…" : phase === "saving" ? "Confirming…" : error && proof ? "Try again" : "I've paid — submit screenshot"}
         </button>
-
-        <p className="mt-3 max-w-xs text-xs text-neutral-500">
-          Scan the QR code or send payment to the details above, then upload your payment screenshot and tap &quot;I Have Paid&quot;.
-        </p>
-
-        <div className="mt-5 w-full text-left">
-          <span className="mb-1 block text-xs font-semibold text-neutral-600">Upload Payment Screenshot / Proof</span>
-          {previewUrl ? (
-            <div className="relative rounded-2xl bg-neutral-50 p-3 ring-1 ring-neutral-200">
-              {/* eslint-disable-next-line @next/next/no-img-element -- local blob: preview */}
-              <img src={previewUrl} alt="Payment screenshot preview" className="mx-auto max-h-64 rounded-xl object-contain" />
-              <p className="mt-2 truncate text-center text-xs text-neutral-500">{proofFile?.name}</p>
-              <button
-                type="button"
-                onClick={() => { setProofFile(null); setConfirming(false); }}
-                disabled={submitting}
-                aria-label="Remove screenshot"
-                className="absolute right-2 top-2 rounded-full bg-white p-1.5 text-neutral-600 shadow hover:text-red-600 disabled:opacity-50"
-              >
-                <X size={14} />
-              </button>
-            </div>
-          ) : (
-            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-neutral-200 px-4 py-6 text-center text-sm font-semibold text-neutral-600 hover:border-brand-pink-400">
-              <UploadCloud size={22} />
-              Upload Payment Screenshot / Proof
-              <span className="text-xs font-normal text-neutral-400">.jpg, .jpeg or .png · max 5 MB</span>
-              <input
-                type="file"
-                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                onChange={handleProofChange}
-                className="hidden"
-              />
-            </label>
-          )}
-          {fileError && <p className="mt-1 text-xs text-red-600">{fileError}</p>}
-        </div>
-
-        {confirming ? (
-          <div className="mt-5 w-full rounded-2xl bg-brand-cream-100 p-4">
-            <p className="text-sm text-neutral-700">
-              Confirm you&apos;ve sent the payment via <strong>{method.label}</strong>?
-              We&apos;ll save your screenshot with the order, mark it as awaiting verification and reach out on WhatsApp shortly.
-            </p>
-            {progress !== null && (
-              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
-                <div className="h-full brand-gradient-bg transition-all" style={{ width: `${progress}%` }} />
-              </div>
-            )}
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <button
-                type="button"
-                onClick={handleConfirmPaid}
-                disabled={submitting}
-                className="min-h-12 w-full flex-1 rounded-full bg-neutral-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {submitting ? "Uploading & submitting…" : "Yes, I've paid"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirming(false)}
-                disabled={submitting}
-                className="min-h-11 w-full rounded-full px-4 py-2.5 text-sm font-semibold text-neutral-500 hover:text-neutral-700 sm:w-auto"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            disabled={!proofFile}
-            className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-900 px-6 py-3.5 text-sm font-semibold text-white transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
-          >
-            I Have Paid
-          </button>
+        <SubmitProgress phase={phase} progress={progress} />
+        {error && (
+          <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-600">
+            {error}
+          </p>
         )}
-        {!proofFile && !confirming && (
-          <p className="mt-2 text-xs text-neutral-400">Upload your screenshot to enable this button.</p>
+        {!proof && !busy && <p className="mt-2 text-center text-xs text-neutral-400">Add your screenshot above to enable this button.</p>}
+        {proof && !busy && !error && (
+          <p className="mt-2 text-center text-xs text-neutral-500">
+            You&apos;re confirming <strong className="text-neutral-700">{formatNPR(order.payNow)}</strong> paid via {method.label}.
+          </p>
         )}
-        {submitError && <p className="mt-2 text-xs text-red-600">{submitError}</p>}
       </div>
     </div>
   );

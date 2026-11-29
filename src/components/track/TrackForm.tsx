@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FlaskConical, Loader2, Search } from "lucide-react";
 import { formatNPR } from "@/lib/currency";
+import { rememberOrder } from "@/lib/recentOrders";
 import type { TrackingResponse, TrackMode } from "@/lib/tracking";
 import CourierTracking from "./CourierTracking";
 import TrackingTimeline from "./TrackingTimeline";
@@ -152,6 +153,12 @@ export default function TrackForm({
 
 function TrackResult({ result }: { result: Extract<TrackingResponse, { ok: true }> }) {
   const { order } = result;
+  const lookedUpOrderId = order?.orderId;
+
+  // An order the customer looked up by ID joins their "recent orders" on this device.
+  useEffect(() => {
+    if (lookedUpOrderId) rememberOrder(lookedUpOrderId);
+  }, [lookedUpOrderId]);
 
   return (
     <div className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-8">

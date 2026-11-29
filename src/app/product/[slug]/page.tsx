@@ -2,12 +2,13 @@ import { descriptionLines, descriptionPlain } from "@/lib/description";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Truck } from "lucide-react";
+import { ChevronRight, MessageCircle, QrCode, Truck } from "lucide-react";
 import ProductGrid from "@/components/ProductGrid";
 import ProductDetailClient from "@/components/ProductDetailClient";
 import PriceDisplay from "@/components/PriceDisplay";
 import { SITE_INFO } from "@/lib/siteInfo";
-import { getFinalPrice } from "@/lib/pricing";
+import { hasDiscount, getFinalPrice } from "@/lib/pricing";
+import { formatNPR } from "@/lib/currency";
 import { getAvailableColors, isProductSoldOut } from "@/lib/stock";
 import { getProductById, getRelatedProducts } from "@/lib/data/products";
 
@@ -83,9 +84,20 @@ export default async function ProductDetailPage({ params }: Props) {
 
               <h1 className="mt-3 font-display text-3xl font-semibold text-neutral-900">{product.name}</h1>
               <PriceDisplay price={product.price} discountPercent={product.discountPercent} size="lg" className="mt-3" />
-              {isProductSoldOut(product) && (
-                <p className="mt-2 text-sm font-semibold text-red-600">
-                  {product.isOutOfStock ? "This item is currently out of stock." : "All colours are currently out of stock."}
+              {hasDiscount(product.discountPercent) && !isProductSoldOut(product) && (
+                <p className="mt-1 text-sm font-semibold text-emerald-700">
+                  You save {formatNPR(product.price - getFinalPrice(product.price, product.discountPercent))}
+                </p>
+              )}
+              {isProductSoldOut(product) ? (
+                <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-1 text-sm font-semibold text-red-600">
+                  <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden />
+                  {product.isOutOfStock ? "Out of stock" : "All colours out of stock"}
+                </p>
+              ) : (
+                <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
+                  In stock
                 </p>
               )}
 
@@ -102,7 +114,16 @@ export default async function ProductDetailPage({ params }: Props) {
             </>
           }
           footer={
-            <div className="mt-6 flex gap-3 rounded-2xl bg-brand-cream-100 p-4 text-sm leading-relaxed text-neutral-600 ring-1 ring-black/5">
+            <>
+            <ul className="mt-6 grid gap-2 text-sm text-neutral-600 sm:grid-cols-2">
+              <li className="flex items-center gap-2 rounded-2xl bg-white p-3 ring-1 ring-black/5">
+                <QrCode size={18} className="shrink-0 text-brand-pink-500" aria-hidden /> Pay by eSewa, Khalti or bank QR
+              </li>
+              <li className="flex items-center gap-2 rounded-2xl bg-white p-3 ring-1 ring-black/5">
+                <MessageCircle size={18} className="shrink-0 text-brand-pink-500" aria-hidden /> Questions? We reply on WhatsApp
+              </li>
+            </ul>
+            <div className="mt-3 flex gap-3 rounded-2xl bg-brand-cream-100 p-4 text-sm leading-relaxed text-neutral-600 ring-1 ring-black/5">
               <Truck size={20} className="mt-0.5 shrink-0 text-brand-pink-500" />
               <p>
                 Delivered across Nepal with Nepal Can Move or Upaya: usually {SITE_INFO.deliveryTime.insideValley} inside Kathmandu Valley and{" "}
@@ -112,6 +133,7 @@ export default async function ProductDetailPage({ params }: Props) {
                 </Link>
               </p>
             </div>
+            </>
           }
         />
 

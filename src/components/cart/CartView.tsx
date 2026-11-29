@@ -7,7 +7,7 @@ import { cartItemKey, useCart } from "@/components/cart/CartContext";
 import { formatNPR } from "@/lib/currency";
 
 export default function CartView() {
-  const { items, subtotal, updateQty, removeItem } = useCart();
+  const { items, count, subtotal, updateQty, removeItem } = useCart();
 
   if (items.length === 0) {
     return (
@@ -15,9 +15,16 @@ export default function CartView() {
         <ShoppingBag size={36} className="mx-auto text-neutral-300" />
         <p className="mt-4 font-display text-lg font-semibold text-neutral-800">Your cart is empty</p>
         <p className="mt-1 text-sm text-neutral-500">Add a few cute things to get started.</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {[["Dolls", "Doll"], ["Bouquets", "Bouquet"], ["Gifts", "Gifts"], ["Combos", "Combo"]].map(([label, value]) => (
+            <Link key={value} href={`/shop?category=${value}`} className="inline-flex min-h-11 items-center rounded-full bg-brand-cream-100 px-4 py-2 text-sm font-semibold text-neutral-700 ring-1 ring-black/5 hover:ring-brand-pink-300">
+              {label}
+            </Link>
+          ))}
+        </div>
         <Link
           href="/shop"
-          className="mt-6 inline-flex items-center gap-2 rounded-full brand-gradient-bg px-7 py-3 text-sm font-semibold text-white shadow-soft transition-transform hover:scale-105"
+          className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full brand-gradient-bg px-7 py-3 text-sm font-semibold text-white shadow-soft transition-transform hover:scale-105"
         >
           Browse the shop
         </Link>
@@ -26,7 +33,7 @@ export default function CartView() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
+    <div className="grid gap-6 pb-24 lg:grid-cols-3 lg:gap-8 lg:pb-0">
       <div className="space-y-3 lg:col-span-2">
         {items.map((item) => (
           <div key={cartItemKey(item)} className="flex flex-wrap items-center gap-x-3 gap-y-3 rounded-2xl bg-white p-3 shadow-card ring-1 ring-black/5 sm:flex-nowrap sm:gap-4 sm:p-4">
@@ -89,10 +96,10 @@ export default function CartView() {
         ))}
       </div>
 
-      <aside className="h-fit rounded-3xl bg-white p-4 sm:p-6 shadow-card ring-1 ring-black/5">
-        <h2 className="font-display text-lg font-semibold text-neutral-900">Order Summary</h2>
+      <aside className="h-fit rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-6 lg:sticky lg:top-32">
+        <h2 className="font-display text-lg font-semibold text-neutral-900">Order summary</h2>
         <div className="mt-4 flex justify-between text-sm text-neutral-600">
-          <span>Subtotal</span>
+          <span>Subtotal ({count} {count === 1 ? "item" : "items"})</span>
           <span className="font-semibold text-neutral-900">{formatNPR(subtotal)}</span>
         </div>
         <p className="mt-1 text-xs text-neutral-400">Delivery charge is calculated at checkout based on weight and region.</p>
@@ -103,10 +110,22 @@ export default function CartView() {
         >
           Proceed to Checkout
         </Link>
-        <Link href="/shop" className="mt-3 block text-center text-xs font-semibold text-brand-purple-600 hover:underline">
+        <p className="mt-3 text-center text-xs text-neutral-500">Pay by eSewa, Khalti or bank QR after you place the order.</p>
+        <Link href="/shop" className="mt-1 flex min-h-11 items-center justify-center text-sm font-semibold text-brand-purple-600 hover:underline">
           Continue shopping
         </Link>
       </aside>
+
+      {/* Phones: the total and checkout button stay in reach while scrolling the items. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="min-w-0">
+          <p className="text-xs text-neutral-500">Subtotal</p>
+          <p className="font-display text-lg font-semibold text-neutral-900">{formatNPR(subtotal)}</p>
+        </div>
+        <Link href="/checkout" className="ml-auto inline-flex min-h-12 items-center justify-center rounded-full brand-gradient-bg px-7 py-3 text-sm font-semibold text-white shadow-soft">
+          Checkout
+        </Link>
+      </div>
     </div>
   );
 }

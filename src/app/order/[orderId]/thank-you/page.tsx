@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { BadgeCheck, ArrowRight } from "lucide-react";
+import { BadgeCheck, ArrowRight, ImageIcon } from "lucide-react";
 import DownloadInvoiceButton from "@/components/order/DownloadInvoiceButton";
+import RememberOrder from "@/components/order/RememberOrder";
+import { PaymentBadge, ShippingBadge } from "@/components/order/StatusBadge";
 import { formatNPR } from "@/lib/currency";
 import { getOrderById } from "@/lib/data/orders";
+import { SITE_INFO } from "@/lib/siteInfo";
 
 export const dynamic = "force-dynamic";
 
@@ -22,11 +25,21 @@ export default async function ThankYouPage({ params }: { params: Promise<{ order
 
   const verified = order.paymentStatus === "paid";
 
+  const nextSteps = [
+    verified
+      ? "Payment verified. Thank you!"
+      : `We check your screenshot and confirm on WhatsApp (shop hours: ${SITE_INFO.hours.toLowerCase()}).`,
+    "We pack your order and hand it to the courier.",
+    "Follow your parcel any time with your Order ID.",
+  ];
+
   return (
-    <main className="mx-auto max-w-xl px-4 py-10 sm:px-6 sm:py-16">
-      <div className="rounded-3xl bg-white p-6 text-center shadow-card ring-1 ring-black/5 sm:p-10">
+    <main className="mx-auto max-w-xl px-4 py-8 sm:px-6 sm:py-14">
+      <RememberOrder orderId={order.orderId} />
+
+      <div className="rounded-3xl bg-white p-5 text-center shadow-card ring-1 ring-black/5 sm:p-10">
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-          <BadgeCheck size={36} />
+          <BadgeCheck size={36} aria-hidden />
         </span>
         <h1 className="mt-4 font-display text-2xl font-semibold text-neutral-900 sm:text-3xl">
           Thank you, {order.customer.name.split(" ")[0]}!
@@ -34,8 +47,18 @@ export default async function ThankYouPage({ params }: { params: Promise<{ order
         <p className="mt-2 text-sm text-neutral-600">
           {verified
             ? "Your payment is confirmed and your order is being processed."
-            : "We've received your payment confirmation. We'll verify it shortly and message you on WhatsApp."}
+            : "We've received your payment screenshot. Your order is placed and waiting for verification."}
         </p>
+
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <PaymentBadge status={order.paymentStatus} />
+          {order.paymentProofUrl && (
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-purple-50 px-2.5 py-1 text-xs font-semibold text-brand-purple-700">
+              <ImageIcon size={12} aria-hidden /> Proof submitted
+            </span>
+          )}
+          <ShippingBadge status={order.shippingStatus} />
+        </div>
 
         <dl className="mt-6 grid grid-cols-2 gap-3 rounded-2xl bg-brand-cream-100 p-4 text-left text-sm">
           <div>
@@ -53,6 +76,34 @@ export default async function ThankYouPage({ params }: { params: Promise<{ order
             </div>
           )}
         </dl>
+
+        {order.paymentProofUrl && (
+          <a
+            href={order.paymentProofUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 flex items-center gap-3 rounded-2xl bg-neutral-50 p-2.5 text-left ring-1 ring-neutral-200 hover:bg-neutral-100"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- arbitrary customer-uploaded blob */}
+            <img src={order.paymentProofUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+            <span className="min-w-0 text-sm">
+              <span className="block font-semibold text-neutral-900">Payment screenshot received</span>
+              <span className="block text-xs text-neutral-500">Tap to view what you sent</span>
+            </span>
+          </a>
+        )}
+
+        <div className="mt-6 text-left">
+          <h2 className="font-display text-base font-semibold text-neutral-900">What happens next</h2>
+          <ol className="mt-3 space-y-3">
+            {nextSteps.map((text, i) => (
+              <li key={i} className="flex items-start gap-3 text-sm text-neutral-600">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-pink-50 text-xs font-bold text-brand-pink-600">{i + 1}</span>
+                {text}
+              </li>
+            ))}
+          </ol>
+        </div>
 
         <div className="mt-6">
           <DownloadInvoiceButton order={order} />

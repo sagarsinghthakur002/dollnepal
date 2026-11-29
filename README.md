@@ -143,8 +143,9 @@ Product documents (`products/{id}`) gain three optional fields — existing prod
 | `isOutOfStock` | boolean | `false` | "Out of Stock" badge, Add to Cart disabled, orders for it are rejected. |
 | `isHidden` | boolean | `false` | Hidden from shop, trending, home, sitemap and the product page (404). Still visible in admin. |
 
-A new document `settings/hero` stores `{ imageUrl, imagePath, updatedAt }` for the homepage banner
-(Admin → Hero banner). With no image the hero uses solid `#2C3480`.
+A new document `settings/hero` stores `{ imageUrl, imagePath, mobileImageUrl, mobileImagePath, updatedAt }` for the homepage
+banner (Admin → Hero banner). Phones (< 768 px) show the mobile banner when set, larger screens the desktop banner; with only one
+set it is used everywhere, and with none the hero uses solid `#2C3480`.
 Order items now store the **charged** unit price in `price`, plus `originalPrice` and `discountPercent` when discounted.
 
 
@@ -187,3 +188,18 @@ Environment variables (Vercel → Settings → Environment Variables, server-sid
 
 Without `NCM_API_TOKEN` (or if NCM is unreachable) checkout automatically falls back to the fixed Inside/Outside Valley rates.
 New order fields: `deliveryMethod`, `deliveryDestination`, `paymentOption`, `payNow`, `payOnDelivery` (older orders default to home delivery / pay in full).
+
+
+## Payments, order history, search (added)
+
+- **Payment QR + proof:** QR codes and account details live in `src/lib/paymentMethods.ts` (images in `public/payment/`). The customer
+  uploads a JPG/PNG screenshot (checked for real file type and 5 MB), it goes to Vercel Blob via `/api/upload-proof`, and
+  `markPaymentSubmittedAction` verifies the file exists, stores the URL and sets `paymentStatus: "pending_verification"`
+  ("Verifying payment"). Customers can replace a wrong screenshot; admins see a "waiting for verification" filter and a
+  one-tap "mark as paid" in Admin → Orders.
+- **Deleting orders:** Admin → Orders → open an order → *Delete order* (confirmation; paid orders also need the order ID typed).
+  Customers: Track page → *Your recent orders* (kept in this device's localStorage). Unpaid, untouched orders are really deleted
+  (after re-entering the checkout phone number); anything else is only removed from that device's list.
+- **Search / filters:** navbar search (press `/`) uses `GET /api/products/search` (60 s in-memory cache to protect the Firestore
+  free-tier reads); the shop filters instantly in the browser and mirrors filters into the URL
+  (`/shop?q=doll&price=2000&sort=price-asc&category=Gifts&stock=1`). Price tiers compare the discounted price and are inclusive.

@@ -4,7 +4,7 @@ import { adminDb } from "@/lib/firebase/admin";
 
 // Lets a customer upload a payment screenshot for THEIR order straight to
 // Vercel Blob. Unlike /api/upload this is not admin-only, so it is locked down:
-//  - the order must exist and not be paid yet
+//  - the order must exist and still be open for payment (not paid, refunded or cancelled)
 //  - the blob path must live under payment-proofs/<orderId>/
 //  - only jpg/png, max 5 MB
 export async function POST(request: Request): Promise<NextResponse> {
@@ -21,7 +21,10 @@ export async function POST(request: Request): Promise<NextResponse> {
 
         const order = await adminDb.collection("orders").doc(orderId).get();
         if (!order.exists) throw new Error("Order not found.");
-        if (order.data()?.paymentStatus === "paid") throw new Error("This order is already paid.");
+        const { paymentStatus, shippingStatus } = order.data() ?? {};
+        if (paymentStatus === "paid") throw new Error("This order is already paid.");
+        if (paymentStatus === "refunded") throw new Error("This order was refunded.");
+        if (shippingStatus === "cancelled") throw new Error("This order was cancelled.");
 
         return {
           allowedContentTypes: ["image/jpeg", "image/png"],

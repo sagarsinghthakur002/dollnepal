@@ -18,6 +18,9 @@ import {
   totalWeightKg,
   type DeliveryRegion,
 } from "@/lib/shipping";
+import PaymentQrSelector from "@/components/order/PaymentQrSelector";
+import { ProofUploader, SubmitProgress, uploadAndSubmitProof, type Proof, type ProofPhase } from "@/components/order/proof";
+import type { PayTab } from "@/lib/paymentMethods";
 import type { DeliveryMethod, PaymentOption } from "@/lib/types";
 
 interface Branch {
@@ -61,6 +64,12 @@ export default function CheckoutForm() {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [paymentOption, setPaymentOption] = useState<PaymentOption>("full");
+  const [payTab, setPayTab] = useState<PayTab>("esewa");
+  const [proof, setProof] = useState<Proof | null>(null);
+  const [phase, setPhase] = useState<ProofPhase>("idle");
+  const [progress, setProgress] = useState(0);
+  // Set once the order exists, so a failed screenshot upload can be retried without creating a second order.
+  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
 
   // --- NCM delivery areas + live prices (falls back to Inside/Outside Valley if NCM isn't reachable) ---
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -154,15 +163,36 @@ export default function CheckoutForm() {
       ? { mode: "ncm", destination: selected!.name, method }
       : { mode: "region", region };
 
+    if (!proof) {
+      setError("Please upload your payment screenshot before placing the order.");
+      document.getElementById("co-proof")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const result = await createOrderAction(items, { name, phone, location: address }, delivery, paymentOption);
-      if (!result.ok) {
-        setError(result.error);
+      let orderId = createdOrderId;
+      if (!orderId) {
+        const result = await createOrderAction(items, { name, phone, location: address }, delivery, paymentOption);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        orderId = result.orderId;
+        setCreatedOrderId(orderId);
+      }
+
+      const sent = await uploadAndSubmitProof(orderId, proof, payTab, (p, pct) => {
+        setPhase(p);
+        setProgress(pct);
+      });
+      if (!sent.ok) {
+        setPhase("idle");
+        setError(`Your order ${orderId} is placed, but the screenshot didn't go through: ${sent.error} Tap Place order to try again.`);
         return;
       }
       clear();
-      router.push(`/order/${result.orderId}`);
+      router.push(`/order/${orderId}/thank-you`);
     } finally {
       setSubmitting(false);
     }
@@ -196,18 +226,18 @@ export default function CheckoutForm() {
   ];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
+    <div className="grid gap-6 pb-24 lg:grid-cols-3 lg:gap-8 lg:pb-0">
       <form id="checkout-form" onSubmit={handleSubmit} className="space-y-5 lg:col-span-2">
-        {error && <p className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>}
 
         <Section n={1} title="Your details">
           <div>
             <label htmlFor="co-name" className="mb-1 block text-xs font-semibold text-neutral-600">Full name</label>
-            <input id="co-name" type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className={inputClass} />
+            <input id="co-name" type="text" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className={inputClass} />
           </div>
           <div>
             <label htmlFor="co-phone" className="mb-1 block text-xs font-semibold text-neutral-600">Phone number</label>
-            <input id="co-phone" type="tel" required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" className={inputClass} />
+            <input id="co-phone" type="tel" required inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" className={inputClass} />
             <p className="mt-1 text-xs text-neutral-500">The courier calls this number to arrange delivery.</p>
           </div>
         </Section>
@@ -360,10 +390,24 @@ export default function CheckoutForm() {
               ? "After you place the order you'll pay only the delivery fee online (eSewa, Khalti or bank QR) and upload the screenshot. You pay the product price in cash when the parcel arrives."
               : "After you place the order you'll pay the full amount online (eSewa, Khalti or bank QR) and upload the screenshot."}
           </p>
+
+          <div className="rounded-2xl border border-neutral-200 p-4">
+            <p className="mb-3 text-sm font-semibold text-neutral-800">Pay by QR — you can pay as soon as you place the order</p>
+            <PaymentQrSelector tab={payTab} onTabChange={setPayTab} amount={deliveryCharge == null ? null : payNow} idPrefix="co-pay" />
+          </div>
+
+          <div id="co-proof" className="rounded-2xl border border-neutral-200 p-4">
+            <p className="text-sm font-semibold text-neutral-800">Upload your payment screenshot</p>
+            <p className="mb-3 mt-1 text-xs text-neutral-500">
+              Pay using the QR above, then add a screenshot of the successful payment (showing the amount). Your order is confirmed once you place it with the screenshot.
+            </p>
+            <ProofUploader onChange={setProof} disabled={submitting} />
+            <SubmitProgress phase={phase} progress={progress} />
+          </div>
         </Section>
       </form>
 
-      <aside className="h-fit rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-6 lg:sticky lg:top-24">
+      <aside className="h-fit rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-6 lg:sticky lg:top-32">
         <h2 className="font-display text-lg font-semibold text-neutral-900">Your order</h2>
         <ul className="mt-4 space-y-3">
           {items.map((item) => (
@@ -420,12 +464,31 @@ export default function CheckoutForm() {
           type="submit"
           form="checkout-form"
           disabled={submitting || (ncmMode && deliveryCharge == null)}
-          className="mt-4 min-h-12 w-full rounded-full brand-gradient-bg px-6 py-3.5 text-sm font-semibold text-white shadow-soft transition-transform hover:scale-[1.02] disabled:opacity-60"
+          className="mt-4 hidden min-h-12 w-full rounded-full brand-gradient-bg px-6 py-3.5 text-sm font-semibold text-white shadow-soft transition-transform hover:scale-[1.02] disabled:opacity-60 lg:block"
         >
-          {submitting ? "Placing order…" : "Place order"}
+          {phase === "uploading" ? `Uploading… ${progress}%` : phase === "saving" ? "Confirming…" : submitting ? "Placing order…" : "Place order"}
         </button>
-        <p className="mt-3 text-center text-xs text-neutral-500">Next you&apos;ll see how to pay and can upload your payment screenshot.</p>
+        <p className="mt-3 text-center text-xs text-neutral-500">Your payment screenshot is needed to place the order.</p>
       </aside>
+
+      {/* Phones: total + Place order stay visible while filling in the form. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="min-w-0">
+          <p className="text-xs text-neutral-500">{deliveryCharge == null ? "Total" : paymentOption === "cod" ? "Pay now" : "Total"}</p>
+          <p className="font-display text-lg font-semibold text-neutral-900">
+            {deliveryCharge == null ? "Choose area" : formatNPR(paymentOption === "cod" ? payNow : grandTotal)}
+          </p>
+        </div>
+        <button
+          type="submit"
+          form="checkout-form"
+          disabled={submitting || (ncmMode && deliveryCharge == null)}
+          className="ml-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full brand-gradient-bg px-7 py-3 text-sm font-semibold text-white shadow-soft disabled:opacity-60"
+        >
+          {submitting && <Loader2 size={16} className="animate-spin" aria-hidden />}
+          {phase === "uploading" ? `Uploading ${progress}%` : phase === "saving" ? "Confirming…" : submitting ? "Placing…" : "Place order"}
+        </button>
+      </div>
     </div>
   );
 }

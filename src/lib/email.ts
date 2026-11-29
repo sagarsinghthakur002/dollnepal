@@ -51,7 +51,7 @@ export function buildAdminOrderEmail(order: Order, adminUrl: string, kind: Order
     subject,
     ``,
     `Customer Name: ${order.customer.name}`,
-    `${paid ? "Total Paid" : "Order Total (not paid yet)"}: ${paid ? `${total} (via ${method})` : total}`,
+    `${paid ? "Paid now" : "Order Total (not paid yet)"}: ${paid ? `${formatNPR(order.payNow)} (via ${method})` : total}`,
     `Order ID: ${order.orderId}`,
     `Date: ${date}`,
     `Items: ${items}`,
@@ -73,7 +73,7 @@ export function buildAdminOrderEmail(order: Order, adminUrl: string, kind: Order
 <p style="margin:0 0 16px;color:#525252;font-size:14px">${paid ? "A customer has just paid and submitted their payment proof." : "A customer has just placed an order. Payment has not been submitted yet."}</p>
 <table role="presentation" width="100%" style="border-top:1px solid #eee;border-bottom:1px solid #eee">
 ${row("Customer Name", order.customer.name)}
-${row(paid ? "Total Paid" : "Order Total", paid ? `${total} (via ${method})` : `${total} - not paid yet`)}
+${row(paid ? "Paid now" : "Order Total", paid ? `${formatNPR(order.payNow)} (via ${method})` : `${total} - not paid yet`)}${order.payOnDelivery > 0 ? row("Cash on delivery", formatNPR(order.payOnDelivery)) : ""}
 ${row("Order ID", order.orderId)}
 ${row("Date", date)}
 ${row("Items", items)}

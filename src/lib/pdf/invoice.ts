@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { formatNPR } from "@/lib/currency";
-import { regionLabel } from "@/lib/shipping";
+import { describeDelivery } from "@/lib/shipping";
 import type { Order } from "@/lib/types";
 
 export function generateInvoicePdf(order: Order): void {
@@ -28,7 +28,7 @@ export function generateInvoicePdf(order: Order): void {
     `Customer: ${order.customer.name}`,
     `Phone: ${order.customer.phone}`,
     `Delivery Location: ${order.customer.location}`,
-    `Delivery Region: ${regionLabel(order.deliveryRegion)}`,
+    `Delivery: ${describeDelivery(order)}`,
     `Payment: ${
       order.paymentStatus === "paid"
         ? "Paid"
@@ -65,14 +65,23 @@ export function generateInvoicePdf(order: Order): void {
 
   doc.setFontSize(12);
   doc.setTextColor(20, 20, 20);
-  doc.text(`Total Payable: ${formatNPR(order.total)}`, 40, finalY + 62);
+  doc.text(`Total: ${formatNPR(order.total)}`, 40, finalY + 62);
+
+  let noteY = finalY + 92;
+  if (order.paymentOption === "cod") {
+    doc.setFontSize(10);
+    doc.setTextColor(60, 60, 60);
+    doc.text(`Pay now (delivery fee): ${formatNPR(order.payNow)}`, 40, finalY + 82);
+    doc.text(`Pay in cash on delivery: ${formatNPR(order.payOnDelivery)}`, 40, finalY + 98);
+    noteY = finalY + 128;
+  }
 
   doc.setFontSize(9);
   doc.setTextColor(130, 130, 130);
   doc.text(
     "Thank you for shopping with DollNepal! This invoice confirms your order details for payment verification.",
     40,
-    finalY + 92,
+    noteY,
     { maxWidth: 500 }
   );
 

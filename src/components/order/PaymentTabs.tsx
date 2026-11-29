@@ -6,6 +6,7 @@ import Image from "next/image";
 import { upload } from "@vercel/blob/client";
 import { Copy, Check, BadgeCheck, UploadCloud, X } from "lucide-react";
 import { markPaymentSubmittedAction } from "@/lib/actions/orders";
+import { formatNPR } from "@/lib/currency";
 import DownloadInvoiceButton from "@/components/order/DownloadInvoiceButton";
 import type { Order, PaymentStatus } from "@/lib/types";
 
@@ -167,6 +168,18 @@ export default function PaymentTabs({
   return (
     <div className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-8">
       <h2 className="font-display text-lg font-semibold text-neutral-900">Pay with</h2>
+
+      <div className="mt-3 rounded-2xl bg-brand-cream-100 px-4 py-3 text-sm">
+        <p className="flex items-center justify-between font-semibold text-neutral-900">
+          <span>{order.paymentOption === "cod" ? "Amount to pay now (delivery fee)" : "Amount to pay"}</span>
+          <span className="text-brand-pink-600">{formatNPR(order.payNow)}</span>
+        </p>
+        {order.paymentOption === "cod" && (
+          <p className="mt-1 text-xs text-neutral-500">
+            Pay {formatNPR(order.payOnDelivery)} in cash when your parcel arrives.
+          </p>
+        )}
+      </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2">
         {(Object.keys(PAY_METHODS) as PayTab[]).map((key) => (

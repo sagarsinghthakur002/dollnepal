@@ -9,9 +9,12 @@ import { getCourier, type Courier } from "@/lib/couriers";
 export default function CourierTracking({
   courier,
   trackingId,
+  showPortalLink = false,
 }: {
   courier: Courier | null;
   trackingId: string | null;
+  /** Off by default — the /track page tracks inline. Enable only where a link to the courier portal is wanted. */
+  showPortalLink?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const info = getCourier(courier);
@@ -52,7 +55,7 @@ export default function CourierTracking({
         )}
       </div>
 
-      {(trackingId || info) && (
+      {(trackingId || (showPortalLink && info)) && (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           {trackingId && (
             <button
@@ -64,7 +67,7 @@ export default function CourierTracking({
               {copied ? "Copied" : "Copy Tracking ID"}
             </button>
           )}
-          {info && (
+          {showPortalLink && info && (
             <a
               href={info.trackUrl}
               target="_blank"
@@ -77,7 +80,7 @@ export default function CourierTracking({
           )}
         </div>
       )}
-      {info && trackingId && (
+      {showPortalLink && info && trackingId && (
         <p className="mt-3 text-xs text-neutral-500">Copy your Tracking ID, then paste it into the {info.name.split(" (")[0]} tracking page.</p>
       )}
     </div>

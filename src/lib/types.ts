@@ -74,15 +74,25 @@ export type ShippingStatus =
 
 export type PaymentMethod = "esewa" | "khalti" | "bank" | "fonpay" | null;
 
+/** Home = rider brings it to the address; branch = customer collects from the NCM branch. */
+export type DeliveryMethod = "home" | "branch";
+/** cod = pay the delivery fee now, the rest in cash on delivery; full = pay everything now. */
+export type PaymentOption = "cod" | "full";
+
 export interface Order {
   orderId: string;
   customer: OrderCustomer;
   items: OrderItem[];
   subtotal: number;
   deliveryRegion: "inside_valley" | "outside_valley";
+  deliveryMethod: DeliveryMethod; // older orders: "home"
+  deliveryDestination: string | null; // NCM branch / city chosen at checkout (null for region-based orders)
   totalWeight: number; // kg
   deliveryCharge: number;
   total: number; // subtotal + deliveryCharge
+  paymentOption: PaymentOption; // older orders: "full"
+  payNow: number; // amount to pay online now (delivery fee for COD, otherwise the full total)
+  payOnDelivery: number; // cash to collect on delivery (0 unless COD)
   paymentProofUrl: string | null;
   paymentProofUploadedAt: string | null;
   paymentStatus: PaymentStatus;
@@ -101,6 +111,7 @@ export interface TrackingStep {
   description: string;
   done: boolean;
   current: boolean;
+  timestamp?: string | null; // ISO — when the courier reported this step (courier lookups only)
 }
 
 export interface HeroSettings {

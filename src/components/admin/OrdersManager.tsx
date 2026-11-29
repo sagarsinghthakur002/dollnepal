@@ -7,7 +7,7 @@ import { updateOrderStatusAction } from "@/lib/actions/orders";
 import { formatNPR } from "@/lib/currency";
 import { COURIERS, isCourier, type Courier } from "@/lib/couriers";
 import { PAYMENT_STATUSES, SHIPPING_STATUSES } from "@/lib/orderStatus";
-import { regionLabel } from "@/lib/shipping";
+import { describeDelivery } from "@/lib/shipping";
 import type { Order, PaymentStatus, ShippingStatus } from "@/lib/types";
 
 const PAYMENT_BADGE: Record<PaymentStatus, string> = {
@@ -239,13 +239,18 @@ function OrderDetail({ order, onSaved }: { order: Order; onSaved: (order: Order,
             ))}
           </ul>
           <p className="mt-2 flex justify-between border-t border-neutral-200 pt-2 text-sm text-neutral-600">
-            <span>Delivery ({regionLabel(order.deliveryRegion)}, {order.totalWeight} kg)</span>
+            <span>Delivery ({describeDelivery(order)}, {order.totalWeight} kg)</span>
             <span className="font-medium">{formatNPR(order.deliveryCharge)}</span>
           </p>
           <p className="mt-1 flex justify-between text-sm font-bold text-neutral-900">
             <span>Total</span>
             <span>{formatNPR(order.total)}</span>
           </p>
+          {order.paymentOption === "cod" && (
+            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+              Cash on delivery: customer pays {formatNPR(order.payNow)} online (delivery fee) and {formatNPR(order.payOnDelivery)} in cash to the rider.
+            </p>
+          )}
         </div>
 
         <div>

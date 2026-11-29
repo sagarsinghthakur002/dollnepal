@@ -1,127 +1,82 @@
 import type { Order, ShippingStatus, TrackingStep } from "./types";
-
-const STEP_ORDER: ShippingStatus[] = [
-  "processing",
-  "dispatched",
-  "in_transit",
-  "out_for_delivery",
-  "delivered",
-];
-
-const STEP_LABELS: Record<ShippingStatus, { label: string; description: string }> = {
-  processing: {
-    label: "Processing",
-    description: "Your order has been received and is being prepared.",
-  },
-  dispatched: {
-    label: "Dispatched",
-    description: "Your package has left our Kathmandu facility.",
-  },
-  in_transit: {
-    label: "In Transit via NCM",
-    description: "On its way with Nepal Can Move to your city.",
-  },
-  out_for_delivery: {
-    label: "Out for Delivery",
-    description: "A rider is on the way with your package today.",
-  },
-  delivered: {
-    label: "Delivered",
-    description: "Delivered — we hope you loved it!",
-  },
-  cancelled: {
-    label: "Cancelled",
-    description: "This order was cancelled.",
-  },
-};
+import type { Courier } from "./couriers";
+import {
+  assertCourierResponseOk,
+  buildSteps,
+  CourierLookupError,
+  courierGet,
+  extractEvents,
+  getCourierKey,
+  stepsFromEvents,
+  type CourierEvent,
+} from "./courier-tracking";
+import { fetchUpayaEvents } from "./upaya";
 
 /**
- * Modular NCM (Nepal Can Move) tracking integration.
+ * Modular NCM (Nepal Can Move) tracking integration — server-side only.
  *
- * When NCM_API_KEY / NCM_VENDOR_ID / NCM_API_URL are configured, this calls
- * the real NCM order-status endpoint using the order's NCM tracking id
- * (an AWB/order number the admin enters when marking an order "Dispatched").
- * Until then, it falls back to a deterministic mock built from our own
- * `shippingStatus` field, which the admin panel controls — see
- * `getTrackingSteps` below.
+ * `fetchNcmEvents` calls NCM's order status-history endpoint with
+ * `process.env.NCM_API_KEY` (sent as `Authorization: Token <key>`, the same
+ * scheme `ncm-rates.ts` uses). The key never reaches the browser.
+ *
+ * Env:
+ *   NCM_API_KEY   NCM API token. While it is still the DUMMY_ placeholder the
+ *                 public /track page serves demo data instead (see tracking.ts).
+ *   NCM_BASE_URL  optional — default https://portal.nepalcanmove.com/api/v1
+ *                 (https://demo.nepalcanmove.com/api/v1 for the sandbox)
  */
-async function fetchNcmStatus(ncmTrackingId: string): Promise<ShippingStatus | null> {
-  const { NCM_API_KEY, NCM_VENDOR_ID, NCM_API_URL } = process.env;
-  if (!NCM_API_KEY || !NCM_VENDOR_ID || !NCM_API_URL) return null;
+const NCM_BASE = (process.env.NCM_BASE_URL || "https://portal.nepalcanmove.com/api/v1").replace(/\/$/, "");
 
-  try {
-    const res = await fetch(
-      `${NCM_API_URL}/order/status?id=${encodeURIComponent(ncmTrackingId)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${NCM_API_KEY}`,
-          "X-Vendor-Id": NCM_VENDOR_ID,
-        },
-        cache: "no-store",
-      }
-    );
-    if (!res.ok) return null;
+/** Fetches and normalizes the scan history for an NCM order/tracking ID. */
+export async function fetchNcmEvents(trackingId: string, apiKey: string): Promise<CourierEvent[]> {
+  const headers = { Authorization: `Token ${apiKey}` };
+  // NCM exposes the full history at /order/statushistory and the latest status
+  // at /order/status — prefer the history and fall back to the latest status.
+  const paths = ["order/statushistory", "order/status"];
 
-    const data = (await res.json()) as { status?: string };
-    // Map NCM's own status vocabulary onto ours — adjust once real API docs
-    // and response shape are available.
-    const map: Record<string, ShippingStatus> = {
-      pickup_pending: "processing",
-      picked_up: "dispatched",
-      in_transit: "in_transit",
-      out_for_delivery: "out_for_delivery",
-      delivered: "delivered",
-    };
-    return (data.status && map[data.status]) || null;
-  } catch {
-    return null;
+  for (const [i, path] of paths.entries()) {
+    const isLast = i === paths.length - 1;
+    const url = `${NCM_BASE}/${path}?id=${encodeURIComponent(trackingId)}`;
+    const { status, body } = await courierGet("ncm", url, headers);
+    if (status === 404 && !isLast) continue;
+    assertCourierResponseOk("ncm", status);
+    try {
+      return extractEvents("ncm", body);
+    } catch (err) {
+      // Not-found inside a 200 envelope: try the next endpoint before giving up.
+      if (!isLast) continue;
+      throw err;
+    }
   }
+  throw new CourierLookupError("not_found", "No Nepal Can Move shipment was found for that tracking ID.");
 }
 
+/**
+ * Timeline for an existing DollNepal order. Uses the courier's live scans when a
+ * real API key is configured and the lookup succeeds; otherwise falls back to the
+ * status the admin sets on the order (`shippingStatus`).
+ */
 export async function getTrackingSteps(order: Order): Promise<{
   steps: TrackingStep[];
   isLive: boolean;
 }> {
-  let effectiveStatus: ShippingStatus = order.shippingStatus;
-  let isLive = false;
+  const courier: Courier = order.courier === "upaya" ? "upaya" : "ncm";
 
-  // Live API lookup only applies to NCM shipments (legacy orders without a courier count as NCM).
-  if (order.ncmTrackingId && (order.courier === "ncm" || order.courier === null)) {
-    const liveStatus = await fetchNcmStatus(order.ncmTrackingId);
-    if (liveStatus) {
-      effectiveStatus = liveStatus;
-      isLive = true;
+  if (order.ncmTrackingId && order.shippingStatus !== "cancelled") {
+    const keyState = getCourierKey(courier);
+    if (keyState.kind === "real") {
+      try {
+        const events =
+          courier === "ncm"
+            ? await fetchNcmEvents(order.ncmTrackingId, keyState.key)
+            : await fetchUpayaEvents(order.ncmTrackingId, keyState.key);
+        return { steps: stepsFromEvents(events, courier), isLive: true };
+      } catch (err) {
+        console.error("[tracking] live courier lookup failed, using order status", err);
+      }
     }
   }
 
-  if (effectiveStatus === "cancelled") {
-    return {
-      isLive,
-      steps: [
-        {
-          key: "cancelled",
-          ...STEP_LABELS.cancelled,
-          done: true,
-          current: true,
-        },
-      ],
-    };
-  }
-
-  const courierName = order.courier === "upaya" ? "Upaya" : "NCM";
-  const courierFull = order.courier === "upaya" ? "Upaya Services" : "Nepal Can Move";
-  const currentIndex = STEP_ORDER.indexOf(effectiveStatus);
-
-  return {
-    isLive,
-    steps: STEP_ORDER.map((key, index) => ({
-      key,
-      ...STEP_LABELS[key],
-      ...(key === "in_transit"
-        ? { label: `In Transit via ${courierName}`, description: `On its way with ${courierFull} to your city.` }
-        : {}),
-      done: index <= currentIndex,
-      current: index === currentIndex,
-    })),
-  };
+  const status: ShippingStatus = order.shippingStatus;
+  return { isLive: false, steps: buildSteps(status, courier) };
 }

@@ -43,9 +43,15 @@ export default async function ThankYouPage({ params }: { params: Promise<{ order
             <dd className="break-all font-semibold text-neutral-900">{order.orderId}</dd>
           </div>
           <div>
-            <dt className="text-xs text-neutral-500">Total paid</dt>
-            <dd className="font-semibold text-neutral-900">{formatNPR(order.total)}</dd>
+            <dt className="text-xs text-neutral-500">{order.paymentOption === "cod" ? "Paid now (delivery fee)" : "Total paid"}</dt>
+            <dd className="font-semibold text-neutral-900">{formatNPR(order.payNow)}</dd>
           </div>
+          {order.payOnDelivery > 0 && (
+            <div className="col-span-2 border-t border-neutral-200 pt-3">
+              <dt className="text-xs text-neutral-500">Pay in cash on delivery</dt>
+              <dd className="font-semibold text-neutral-900">{formatNPR(order.payOnDelivery)}</dd>
+            </div>
+          )}
         </dl>
 
         <div className="mt-6">

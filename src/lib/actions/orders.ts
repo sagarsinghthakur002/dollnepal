@@ -10,21 +10,39 @@ import { sendAdminNewOrderEmail } from "@/lib/email";
 import { isPaymentStatus, isShippingStatus } from "@/lib/orderStatus";
 import { getFinalPrice, normalizeDiscountPercent } from "@/lib/pricing";
 import { generateOrderId } from "@/lib/orderId";
-import { calculateShippingFee, isDeliveryRegion, totalWeightKg, type DeliveryRegion } from "@/lib/shipping";
-import type { CartItem, OrderCustomer, PaymentStatus, ShippingStatus } from "@/lib/types";
+import { getBranches, getDeliveryRates, NcmNotConfiguredError, type NcmBranch } from "@/lib/ncm-rates";
+import {
+  calculateShippingFee,
+  isDeliveryRegion,
+  ncmDeliveryFee,
+  regionForDestination,
+  splitPayment,
+  totalWeightKg,
+  type DeliveryRegion,
+} from "@/lib/shipping";
+import type { CartItem, DeliveryMethod, OrderCustomer, PaymentOption, PaymentStatus, ShippingStatus } from "@/lib/types";
+
+/** Where and how the parcel goes: NCM city + home/branch (live NCM rate), or the fixed Inside/Outside Valley fallback. */
+export type DeliverySelection =
+  | { mode: "region"; region: DeliveryRegion }
+  | { mode: "ncm"; destination: string; method: DeliveryMethod };
 
 export async function createOrderAction(
   cartItems: CartItem[],
   customer: OrderCustomer,
-  deliveryRegion: DeliveryRegion
+  delivery: DeliverySelection,
+  paymentOption: PaymentOption = "full"
 ): Promise<{ ok: true; orderId: string } | { ok: false; error: string }> {
   try {
     if (!cartItems.length) throw new Error("Your cart is empty.");
-    if (!customer.name?.trim() || !customer.phone?.trim() || !customer.location?.trim()) {
-      throw new Error("Name, phone and delivery location are required.");
-    }
+    if (!customer.name?.trim() || !customer.phone?.trim()) throw new Error("Name and phone are required.");
+    if (paymentOption !== "cod" && paymentOption !== "full") throw new Error("Please choose how you'd like to pay.");
 
-    if (!isDeliveryRegion(deliveryRegion)) throw new Error("Please select a delivery region.");
+    const isBranchPickup = delivery?.mode === "ncm" && delivery.method === "branch";
+    // A street address is needed for home delivery; branch pickup only has an optional note.
+    if (!isBranchPickup && !customer.location?.trim()) throw new Error("Please enter your delivery address.");
+    if (delivery?.mode === "region" && !isDeliveryRegion(delivery.region)) throw new Error("Please select a delivery region.");
+    if (delivery?.mode !== "region" && delivery?.mode !== "ncm") throw new Error("Please choose a delivery location.");
 
     // Re-derive item prices/names from Firestore rather than trusting the
     // client, so a tampered cart can't under-charge an order.
@@ -73,7 +91,40 @@ export async function createOrderAction(
     const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
     // Shipping is always computed server-side from Firestore weights.
     const totalWeight = totalWeightKg(items);
-    const deliveryCharge = calculateShippingFee(deliveryRegion, totalWeight);
+
+    let deliveryRegion: DeliveryRegion;
+    let deliveryMethod: DeliveryMethod = "home";
+    let deliveryDestination: string | null = null;
+    let deliveryCharge: number;
+    let location = customer.location?.trim() ?? "";
+
+    if (delivery.mode === "ncm") {
+      // Never trust the client's price: look the destination and its NCM rate up on the server.
+      let branch: NcmBranch | undefined;
+      let rates: { home: number | null; branch: number | null };
+      try {
+        branch = (await getBranches()).find((b) => b.name.toLowerCase() === delivery.destination.trim().toLowerCase());
+        if (!branch) throw new Error("Please choose a delivery area from the list.");
+        rates = await getDeliveryRates(branch.name);
+      } catch (err) {
+        if (err instanceof NcmNotConfiguredError) throw new Error("Delivery prices are unavailable right now. Please try again shortly.");
+        throw err;
+      }
+      const rate = delivery.method === "branch" ? rates.branch : rates.home;
+      if (rate == null) throw new Error("That delivery option isn't available for this area. Please choose another.");
+      deliveryMethod = delivery.method === "branch" ? "branch" : "home";
+      deliveryDestination = branch.name;
+      deliveryRegion = regionForDestination(branch.name, branch.district);
+      deliveryCharge = ncmDeliveryFee(rate, totalWeight);
+      if (deliveryMethod === "branch") {
+        location = `Pickup at NCM ${branch.name} branch${location ? ` — ${location}` : ""}`;
+      }
+    } else {
+      deliveryRegion = delivery.region;
+      deliveryCharge = calculateShippingFee(deliveryRegion, totalWeight);
+    }
+
+    const { payNow, payOnDelivery } = splitPayment(paymentOption, subtotal, deliveryCharge);
     const orderId = generateOrderId();
 
     await adminDb
@@ -83,14 +134,19 @@ export async function createOrderAction(
         customer: {
           name: customer.name.trim(),
           phone: customer.phone.trim(),
-          location: customer.location.trim(),
+          location,
         },
         items,
         subtotal,
         deliveryRegion,
+        deliveryMethod,
+        deliveryDestination,
         totalWeight,
         deliveryCharge,
         total: subtotal + deliveryCharge,
+        paymentOption,
+        payNow,
+        payOnDelivery,
         paymentProofUrl: null,
         paymentProofUploadedAt: null,
         paymentStatus: "unpaid" satisfies PaymentStatus,

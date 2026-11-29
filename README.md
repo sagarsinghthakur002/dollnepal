@@ -86,6 +86,11 @@ The Emulator UI (Firestore/Auth/Storage data browser) is at `http://localhost:40
 
 ## Environment variables
 
+**Courier tracking (`/track`)** — `NCM_API_KEY` and `UPAYA_API_KEY` (server-side only, see
+`.env.example`). While they hold the `DUMMY_…_REPLACE_ME` placeholders, `/track` shows labelled
+demo timelines for NCM / Upaya tracking IDs; replace them with real keys to fetch live scans.
+Optional: `NCM_BASE_URL`, `UPAYA_API_URL`.
+
 See `.env.local.example` for the full schema. Payment gateways (`ESEWA_*`,
 `FONPAY_*`) and NCM tracking (`NCM_*`) are intentionally blank placeholders — the app
 works fully without them:
@@ -162,3 +167,23 @@ Uploaded files that are removed from a product are deleted from Vercel Blob when
   Setting shipping status to *delivered* stamps `deliveredAt`; moving it back clears it. Admin → Orders has **Active orders** and **Delivered**
   tabs (`getActiveOrders()` uses `shippingStatus in [...]`, `getDeliveredOrders()` uses `== "delivered"`; both sort in memory, so no composite
   index or rules change is needed). Orders delivered before this change show their last-updated date as the delivery date.
+
+
+## NCM delivery prices, home/branch pickup and cash on delivery
+
+Checkout lets the customer type a district/city (NCM branch list), see the live NCM price for **Home delivery** and **Branch pickup**,
+and choose **Cash on delivery** (pay the delivery fee online now, the rest in cash) or **Pay in full now**.
+Prices are for parcels up to 2 kg; the base rate is added again for every extra 1 kg (same rule as before). The server re-fetches the NCM
+rate when the order is placed, so the price can't be changed in the browser.
+
+Environment variables (Vercel → Settings → Environment Variables, server-side only — never commit them):
+
+| Name | Meaning |
+|---|---|
+| `NCM_API_TOKEN` | your NCM API token (required for live prices) |
+| `NCM_ORIGIN_BRANCH` | optional — the NCM branch your parcels start from (default `TINKUNE`) |
+| `NCM_BASE_URL` | optional — default `https://portal.nepalcanmove.com/api/v1` |
+| `NCM_TYPE_HOME` / `NCM_TYPE_BRANCH` | optional — rate `type` strings if your NCM account uses different ones |
+
+Without `NCM_API_TOKEN` (or if NCM is unreachable) checkout automatically falls back to the fixed Inside/Outside Valley rates.
+New order fields: `deliveryMethod`, `deliveryDestination`, `paymentOption`, `payNow`, `payOnDelivery` (older orders default to home delivery / pay in full).

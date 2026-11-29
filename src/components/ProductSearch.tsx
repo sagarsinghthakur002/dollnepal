@@ -23,7 +23,7 @@ const BROWSE = [
   { label: "Bouquets", href: "/shop?category=Bouquet" },
   { label: "Gifts", href: "/shop?category=Gifts" },
   { label: "Combos", href: "/shop?category=Combo" },
-  { label: "Under Rs. 1,000", href: "/shop?price=1000" },
+  { label: "Under Rs. 1,000", href: "/shop?max=1000" },
 ];
 
 /**

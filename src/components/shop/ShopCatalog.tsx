@@ -4,10 +4,11 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import CategoryFilter, { type CategoryOption } from "@/components/CategoryFilter";
 import ProductGrid from "@/components/ProductGrid";
+import PriceRangeFilter from "@/components/shop/PriceRangeFilter";
 import {
   CATEGORIES,
   DEFAULT_FILTERS,
-  PRICE_TIERS,
+  formatPriceRange,
   SORT_OPTIONS,
   applyCatalog,
   catalogQueryString,
@@ -23,7 +24,7 @@ const CATEGORY_LABEL: Record<string, string> = { Doll: "Dolls", Bouquet: "Bouque
 /**
  * The shop page's interactive part: search box, category pills, price chips, sorting and an in-stock switch.
  * All filtering happens in the browser on the products the server sent (a small catalogue), so results change as you type.
- * The filters are mirrored into the URL (?q=…&price=2000&sort=price-asc) so a filtered view can be shared or bookmarked.
+ * The filters are mirrored into the URL (?q=…&min=500&max=2000&sort=price-asc) so a filtered view can be shared or bookmarked.
  */
 export default function ShopCatalog({ products, initial }: { products: Product[]; initial: CatalogFilters }) {
   const [filters, setFilters] = useState<CatalogFilters>(initial);
@@ -67,7 +68,8 @@ export default function ShopCatalog({ products, initial }: { products: Product[]
   const pills: { key: string; label: string; remove: () => void }[] = [];
   if (searching) pills.push({ key: "q", label: `“${filters.q.trim()}”`, remove: () => set({ q: "" }) });
   if (filters.category !== "All") pills.push({ key: "category", label: CATEGORY_LABEL[filters.category] ?? filters.category, remove: () => set({ category: "All" }) });
-  if (filters.price !== "all") pills.push({ key: "price", label: PRICE_TIERS.find((t) => t.value === filters.price)!.label, remove: () => set({ price: "all" }) });
+  if (filters.priceMin != null || filters.priceMax != null)
+    pills.push({ key: "price", label: formatPriceRange(filters.priceMin, filters.priceMax), remove: () => set({ priceMin: null, priceMax: null }) });
   if (filters.inStockOnly) pills.push({ key: "stock", label: "In stock only", remove: () => set({ inStockOnly: false }) });
 
   return (
@@ -133,36 +135,23 @@ export default function ShopCatalog({ products, initial }: { products: Product[]
         <CategoryFilter options={categoryOptions} active={filters.category} onChange={(category) => set({ category })} />
       </div>
 
-      {/* Price + stock */}
-      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex w-max items-center gap-2 sm:w-auto sm:flex-wrap" role="group" aria-label="Filter by price">
-            <span className="mr-1 text-sm font-semibold text-neutral-500">Price</span>
-            {PRICE_TIERS.map((tier) => {
-              const isActive = filters.price === tier.value;
-              return (
-                <button
-                  key={tier.value}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => set({ price: tier.value })}
-                  className={`inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                    isActive ? "bg-neutral-900 text-white" : "bg-white text-neutral-700 ring-1 ring-neutral-200 hover:ring-brand-pink-300"
-                  }`}
-                >
-                  {tier.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      {/* Budget */}
+      <div className="mt-4">
+        <PriceRangeFilter
+          key={`${filters.priceMin ?? ""}-${filters.priceMax ?? ""}`}
+          min={filters.priceMin}
+          max={filters.priceMax}
+          onApply={(priceMin, priceMax) => set({ priceMin, priceMax })}
+        />
+      </div>
 
+      <div className="mt-3">
         <button
           type="button"
           role="switch"
           aria-checked={filters.inStockOnly}
           onClick={() => set({ inStockOnly: !filters.inStockOnly })}
-          className="inline-flex min-h-11 items-center gap-2.5 self-start text-sm font-semibold text-neutral-700"
+          className="inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold text-neutral-700"
         >
           <span className={`relative h-6 w-11 rounded-full transition-colors ${filters.inStockOnly ? "bg-emerald-500" : "bg-neutral-300"}`}>
             <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${filters.inStockOnly ? "translate-x-5" : "translate-x-0.5"}`} />

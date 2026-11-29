@@ -17,26 +17,43 @@ export const SORT_OPTIONS = [
 ] as const;
 export type SortValue = (typeof SORT_OPTIONS)[number]["value"];
 
-/** "Under X" tiers are inclusive: a NPR 1,000 item shows up under "Under Rs. 1,000". */
-export const PRICE_TIERS = [
-  { value: "all", label: "All", max: null },
-  { value: "1000", label: "Under Rs. 1,000", max: 1000 },
-  { value: "2000", label: "Under Rs. 2,000", max: 2000 },
-  { value: "5000", label: "Under Rs. 5,000", max: 5000 },
-] as const;
-export type PriceValue = (typeof PRICE_TIERS)[number]["value"];
+/** The budget filter works from Rs. 0 up to this amount (inputs and slider are clamped to it). */
+export const PRICE_FILTER_MAX = 20000;
+export const PRICE_SLIDER_STEP = 500;
+
+/** Quick budget chips: "Up to X" fills Min 0 / Max X. */
+export const BUDGET_CHIPS = [1000, 2000, 5000, 10000, 20000] as const;
+
+const clampPrice = (n: number) => Math.min(PRICE_FILTER_MAX, Math.max(0, Math.round(n)));
+const asPrice = (v: string | string[] | undefined): number | null => {
+  const raw = Array.isArray(v) ? v[0] : v;
+  if (raw == null || raw.trim() === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? clampPrice(n) : null;
+};
+
+const rs = (n: number) => `Rs. ${n.toLocaleString("en-US")}`;
+/** "Up to Rs. 1,000" / "From Rs. 500" / "Rs. 500 – Rs. 2,000". */
+export function formatPriceRange(min: number | null, max: number | null): string {
+  if (min != null && max != null) return min === 0 ? `Up to ${rs(max)}` : `${rs(min)} – ${rs(max)}`;
+  if (max != null) return `Up to ${rs(max)}`;
+  if (min != null) return `From ${rs(min)}`;
+  return "All prices";
+}
 
 export interface CatalogFilters {
   q: string;
   category: "All" | ProductCategory;
   sort: SortValue;
-  price: PriceValue;
+  /** Budget bounds in NPR (inclusive), null = no bound. */
+  priceMin: number | null;
+  priceMax: number | null;
   inStockOnly: boolean;
 }
 
-export const DEFAULT_FILTERS: CatalogFilters = { q: "", category: "All", sort: "featured", price: "all", inStockOnly: false };
+export const DEFAULT_FILTERS: CatalogFilters = { q: "", category: "All", sort: "featured", priceMin: null, priceMax: null, inStockOnly: false };
 
-type RawParams = Partial<Record<"q" | "category" | "sort" | "price" | "stock", string | string[] | undefined>>;
+type RawParams = Partial<Record<"q" | "category" | "sort" | "price" | "min" | "max" | "stock", string | string[] | undefined>>;
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -44,12 +61,17 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 export function parseCatalogParams(params: RawParams): CatalogFilters {
   const category = first(params.category);
   const sort = first(params.sort);
-  const price = first(params.price);
+  // `?price=2000` (old links) still works and means "up to 2,000".
+  let priceMin = asPrice(params.min);
+  let priceMax = asPrice(params.max) ?? asPrice(params.price);
+  if (priceMin != null && priceMax != null && priceMin > priceMax) [priceMin, priceMax] = [priceMax, priceMin];
+  if (priceMin === 0) priceMin = null;
   return {
     q: (first(params.q) ?? "").slice(0, 80),
     category: (CATEGORIES as string[]).includes(category ?? "") ? (category as ProductCategory) : "All",
     sort: SORT_OPTIONS.some((o) => o.value === sort) ? (sort as SortValue) : "featured",
-    price: PRICE_TIERS.some((t) => t.value === price) ? (price as PriceValue) : "all",
+    priceMin,
+    priceMax,
     inStockOnly: first(params.stock) === "1",
   };
 }
@@ -59,14 +81,15 @@ export function catalogQueryString(f: CatalogFilters): string {
   const p = new URLSearchParams();
   if (f.q.trim()) p.set("q", f.q.trim());
   if (f.category !== "All") p.set("category", f.category);
-  if (f.price !== "all") p.set("price", f.price);
+  if (f.priceMin != null) p.set("min", String(f.priceMin));
+  if (f.priceMax != null) p.set("max", String(f.priceMax));
   if (f.sort !== "featured") p.set("sort", f.sort);
   if (f.inStockOnly) p.set("stock", "1");
   return p.toString();
 }
 
 export function hasActiveFilters(f: CatalogFilters): boolean {
-  return Boolean(f.q.trim()) || f.category !== "All" || f.price !== "all" || f.inStockOnly || f.sort !== "featured";
+  return Boolean(f.q.trim()) || f.category !== "All" || f.priceMin != null || f.priceMax != null || f.inStockOnly || f.sort !== "featured";
 }
 
 /* ------------------------------------------------------------------ */
@@ -117,15 +140,15 @@ export const finalPriceOf = (p: Pick<Product, "price" | "discountPercent">) => g
 /* Filtering + sorting                                                 */
 /* ------------------------------------------------------------------ */
 
-export function matchesPrice(product: Product, price: PriceValue): boolean {
-  const tier = PRICE_TIERS.find((t) => t.value === price);
-  return !tier || tier.max == null || finalPriceOf(product) <= tier.max;
+export function matchesPrice(product: Product, min: number | null, max: number | null): boolean {
+  const price = finalPriceOf(product);
+  return (min == null || price >= min) && (max == null || price <= max);
 }
 
 /** Applies every filter except `category` (used for the per-category counts on the pills). */
 export function filterExceptCategory(products: Product[], f: CatalogFilters): Product[] {
   return products.filter(
-    (p) => (!f.inStockOnly || !isProductSoldOut(p)) && matchesPrice(p, f.price) && searchScore(p, f.q) > 0
+    (p) => (!f.inStockOnly || !isProductSoldOut(p)) && matchesPrice(p, f.priceMin, f.priceMax) && searchScore(p, f.q) > 0
   );
 }
 

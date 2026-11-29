@@ -202,4 +202,5 @@ New order fields: `deliveryMethod`, `deliveryDestination`, `paymentOption`, `pay
   (after re-entering the checkout phone number); anything else is only removed from that device's list.
 - **Search / filters:** navbar search (press `/`) uses `GET /api/products/search` (60 s in-memory cache to protect the Firestore
   free-tier reads); the shop filters instantly in the browser and mirrors filters into the URL
-  (`/shop?q=doll&price=2000&sort=price-asc&category=Gifts&stock=1`). Price tiers compare the discounted price and are inclusive.
+  (`/shop?q=doll&min=500&max=2000&sort=price-asc&category=Gifts&stock=1`). The Daraz-style budget filter (Min/Max boxes, slider
+  and "Up to …" chips, Rs. 0 – 20,000) compares the discounted price and is inclusive.

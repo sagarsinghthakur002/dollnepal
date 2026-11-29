@@ -92,7 +92,7 @@ export interface Order {
   ncmTrackingId: string | null; // tracking ID for the assigned courier (field name kept for existing data)
   deliveredAt: string | null; // ISO, set when shippingStatus becomes "delivered"
   createdAt: string; // ISO
-  updatedAt: string; // ISO 
+  updatedAt: string; // ISO
 }
 
 export interface TrackingStep {
@@ -105,5 +105,5 @@ export interface TrackingStep {
 
 export interface HeroSettings {
   imageUrl: string | null; // festival / banner background; null = solid fallback colour
-  imagePath: string | null; // Vercel Blob URL when uploaded (for cleanup), null for external URLs l
+  imagePath: string | null; // Vercel Blob URL when uploaded (for cleanup), null for external URLs
 }

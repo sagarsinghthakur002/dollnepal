@@ -100,7 +100,7 @@ export default function DeliveryEstimator({ weightKg }: { weightKg: number }) {
               setOpen(true);
             }}
             placeholder={loadError ? "Delivery areas unavailable" : branches.length ? "e.g. Pokhara, Kaski" : "Loading areas…"}
-            className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-3 text-sm text-neutral-800 focus:border-burnt-500 focus:outline-none focus:ring-2 focus:ring-burnt-100 disabled:bg-neutral-50"
+            className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-3 text-sm text-neutral-800 focus:border-brand-pink-500 focus:outline-none focus:ring-2 focus:ring-brand-pink-100 disabled:bg-neutral-50"
           />
         </div>
         {open && branches.length > 0 && (
@@ -108,7 +108,7 @@ export default function DeliveryEstimator({ weightKg }: { weightKg: number }) {
             {matches.length === 0 && <li className="px-4 py-2.5 text-sm text-neutral-500">No area matches “{query}”.</li>}
             {matches.map((b) => (
               <li key={b.name} role="option" aria-selected={selected?.name === b.name}>
-                <button type="button" onClick={() => choose(b)} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-neutral-700 hover:bg-burnt-50">
+                <button type="button" onClick={() => choose(b)} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-neutral-700 hover:bg-brand-pink-50">
                   <MapPin size={14} className="shrink-0 text-neutral-400" />
                   {label(b)}
                 </button>
@@ -133,7 +133,7 @@ export default function DeliveryEstimator({ weightKg }: { weightKg: number }) {
               onClick={() => setMode(key)}
               aria-pressed={active}
               className={`rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed ${
-                active ? "border-burnt-500 bg-burnt-50 ring-1 ring-burnt-500" : "border-neutral-200 bg-white hover:border-neutral-300"
+                active ? "border-brand-pink-500 bg-brand-pink-50 ring-1 ring-brand-pink-500" : "border-neutral-200 bg-white hover:border-neutral-300"
               } ${!rates || unavailable ? "opacity-60" : ""}`}
             >
               <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-700">

@@ -8,12 +8,14 @@ import { Menu, X, ShoppingBag, Search } from "lucide-react";
 import { useCart } from "@/components/cart/CartContext";
 import InstallAppButton from "@/components/InstallAppButton";
 import ProductSearch from "@/components/ProductSearch";
+import { useRecentOrderCount } from "@/lib/recentOrders";
 import { SITE_INFO } from "@/lib/siteInfo";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Shop", href: "/shop" },
   { label: "Trending", href: "/trending" },
+  { label: "My Orders", href: "/my-orders" },
   { label: "Track Order", href: "/track" },
   { label: "Help", href: "/help" },
   { label: "Contact", href: "/contact" },
@@ -25,12 +27,12 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const { count } = useCart();
+  const orderCount = useRecentOrderCount();
 
   const isHome = pathname === "/";
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync initial state with the current scroll position
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -91,7 +93,7 @@ export default function Navbar() {
         </Link>
 
         <ul
-          className={`hidden items-center gap-1 rounded-full p-1 transition-colors lg:flex ${
+          className={`hidden items-center gap-1 rounded-full p-1 transition-colors xl:flex ${
             transparent ? "bg-white/10 ring-1 ring-white/25 backdrop-blur-sm" : "bg-brand-cream-100 ring-1 ring-black/5"
           }`}
         >
@@ -102,7 +104,7 @@ export default function Navbar() {
                 <Link
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`block rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors 2xl:px-4 ${
                     active
                       ? "bg-white text-brand-pink-600 shadow-sm"
                       : transparent
@@ -111,6 +113,7 @@ export default function Navbar() {
                   }`}
                 >
                   {link.label}
+                  {link.href === "/my-orders" && orderCount > 0 && <OrderCountBadge count={orderCount} />}
                 </Link>
               </li>
             );
@@ -142,7 +145,7 @@ export default function Navbar() {
             <ShoppingBag size={16} />
             <span className="hidden sm:inline">Cart</span>
             {count > 0 && (
-              <span className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gold-400 px-1 text-[11px] font-bold text-white ring-2 ring-white">
+              <span className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gold-400 px-1 text-xs font-bold text-white ring-2 ring-white">
                 {count}
               </span>
             )}
@@ -150,7 +153,7 @@ export default function Navbar() {
 
           <button
             type="button"
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors lg:hidden ${
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors xl:hidden ${
               transparent ? "bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-sm" : "text-brand-pink-600"
             }`}
             onClick={() => {
@@ -172,18 +175,19 @@ export default function Navbar() {
       )}
 
       {open && (
-        <div className="border-t border-brand-pink-100 bg-white lg:hidden">
+        <div className="border-t border-brand-pink-100 bg-white xl:hidden">
           <ul className="flex flex-col gap-1 px-4 py-3">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className={`block rounded-xl px-3 py-3 text-base font-semibold ${
+                  className={`flex min-h-12 items-center justify-between gap-2 rounded-xl px-3 py-3 text-base font-semibold ${
                     pathname === link.href ? "bg-brand-pink-50 text-brand-pink-600" : "text-neutral-700"
                   }`}
                 >
                   {link.label}
+                  {link.href === "/my-orders" && orderCount > 0 && <OrderCountBadge count={orderCount} />}
                 </Link>
               </li>
             ))}
@@ -197,5 +201,17 @@ export default function Navbar() {
         </div>
       )}
     </header>
+  );
+}
+
+/** Small pill showing how many orders this device remembers. */
+function OrderCountBadge({ count }: { count: number }) {
+  return (
+    <span
+      className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-pink-500 px-1.5 text-xs font-bold leading-none text-white"
+      aria-label={`${count} recent ${count === 1 ? "order" : "orders"}`}
+    >
+      {count}
+    </span>
   );
 }

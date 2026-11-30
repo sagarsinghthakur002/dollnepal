@@ -24,7 +24,7 @@ export default function CancelOrderButton({ orderId }: { orderId: string }) {
         deletableOnServer
         open={open}
         onClose={() => setOpen(false)}
-        onDone={() => router.replace("/track?removed=1")}
+        onDone={() => router.replace("/my-orders?removed=1")}
       />
     </>
   );

@@ -6,6 +6,8 @@ export const SITE_INFO = {
   announcement: "Delivery across Nepal with Nepal Can Move & Upaya",
   hours: "Every day, 9 am – 8 pm",
   location: "Kathmandu, Nepal",
+  phone: "+977-9761302887",
+  email: "dollnepal.np@gmail.com",
   deliveryTime: {
     insideValley: "1–2 days",
     outsideValley: "2–5 days",

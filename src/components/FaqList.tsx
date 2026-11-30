@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { jsonLd as toJsonLd } from "@/lib/seo";
 
 export interface FaqItem {
   q: string;
@@ -19,7 +20,7 @@ export default function FaqList({ items }: { items: FaqItem[] }) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }} />
       <div className="divide-y divide-neutral-200 overflow-hidden rounded-2xl bg-white ring-1 ring-black/5">
         {items.map((item) => (
           <details key={item.q} className="group">

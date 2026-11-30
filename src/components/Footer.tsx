@@ -59,11 +59,12 @@ export default function Footer() {
         <div>
           <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-white">Shop</h3>
           <ul className="mt-4 space-y-2.5 text-sm">
-            <li><Link href="/shop?category=Doll" className="hover:text-brand-pink-300">Dolls</Link></li>
-            <li><Link href="/shop?category=Bouquet" className="hover:text-brand-pink-300">Bouquets</Link></li>
-            <li><Link href="/shop?category=Gifts" className="hover:text-brand-pink-300">Gifts</Link></li>
-            <li><Link href="/shop?category=Combo" className="hover:text-brand-pink-300">Combos</Link></li>
+            <li><Link href="/category/dolls" className="hover:text-brand-pink-300">Dolls</Link></li>
+            <li><Link href="/category/bouquets" className="hover:text-brand-pink-300">Bouquets</Link></li>
+            <li><Link href="/category/gifts" className="hover:text-brand-pink-300">Gifts</Link></li>
+            <li><Link href="/category/combos" className="hover:text-brand-pink-300">Combos</Link></li>
             <li><Link href="/trending" className="hover:text-brand-pink-300">Trending</Link></li>
+            <li><Link href="/my-orders" className="hover:text-brand-pink-300">My Orders</Link></li>
             <li><Link href="/track" className="hover:text-brand-pink-300">Track Order</Link></li>
             <li><InstallAppButton className="hover:text-brand-pink-300" /></li>
           </ul>
@@ -115,7 +116,7 @@ export default function Footer() {
           <p>© {new Date().getFullYear()} DollNepal. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-2" aria-label="Accepted payments">
             {["eSewa", "Khalti", "Bank QR"].map((m) => (
-              <span key={m} className="rounded-md bg-neutral-900 px-2 py-1 text-[11px] font-semibold text-neutral-300 ring-1 ring-neutral-700">{m}</span>
+              <span key={m} className="rounded-md bg-neutral-900 px-2 py-1 text-xs font-semibold text-neutral-300 ring-1 ring-neutral-700">{m}</span>
             ))}
           </div>
           <p className="flex items-center gap-4">

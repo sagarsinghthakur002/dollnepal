@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Gift, Flower2, PartyPopper, Package } from "lucide-react";
+import { categoryHref } from "@/lib/categories";
 import { isProductSoldOut } from "@/lib/stock";
 import type { Product } from "@/lib/types";
 
@@ -37,7 +38,7 @@ export default function CategoryShowcase({ products }: { products: Product[] }) 
           return (
             <li key={value}>
               <Link
-                href={`/shop?category=${value}`}
+                href={categoryHref(value)}
                 className="group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-black/5 transition-shadow hover:shadow-soft"
               >
                 {cover ? (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { Sparkles, MessageCircle } from "lucide-react";
 import { buildGeneralWhatsAppLink } from "@/lib/whatsapp";
 import { HERO_FALLBACK_COLOR } from "@/lib/constants";
@@ -22,21 +22,22 @@ export default function Hero({
   // A separate phone source is only needed when it differs from what the <img> already shows.
   const mobileSrc = mobileBackgroundUrl && mobileBackgroundUrl !== desktopSrc ? mobileBackgroundUrl : null;
 
+  // Optimised, responsive images for our own storage (Vercel Blob); other pasted https URLs are served as-is.
+  const common = { alt: "", fill: true, priority: true, sizes: "100vw", quality: 70 } as const;
+  const unopt = (url: string) => !/^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//.test(url);
+  const desktopProps = desktopSrc ? getImageProps({ ...common, src: desktopSrc, unoptimized: unopt(desktopSrc) }).props : null;
+  const mobileProps = mobileSrc ? getImageProps({ ...common, src: mobileSrc, unoptimized: unopt(mobileSrc) }).props : null;
+
   return (
     <section
       className="relative isolate w-full overflow-hidden"
       style={{ backgroundColor: HERO_FALLBACK_COLOR }}
     >
-      {desktopSrc && (
-        // Plain <picture>/<img> (not next/image) so any https image URL the admin pastes works without next.config changes.
+      {desktopProps && (
+        // <picture> art direction: phones (< md) get the mobile banner when one is set, everything else the desktop one.
         <picture>
-          {mobileSrc && <source media="(max-width: 767px)" srcSet={mobileSrc} />}
-          <img
-            src={desktopSrc}
-            alt=""
-            fetchPriority="high"
-            className="absolute inset-0 -z-20 h-full w-full object-cover"
-          />
+          {mobileProps && <source media="(max-width: 767px)" srcSet={mobileProps.srcSet ?? mobileProps.src} sizes="100vw" />}
+          <img {...desktopProps} alt="" className="-z-20 object-cover" />
         </picture>
       )}
       {/* Contrast overlay: darker behind the text (left / bottom on mobile), lighter over the picture. */}

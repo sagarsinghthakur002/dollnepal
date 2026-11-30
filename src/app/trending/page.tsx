@@ -3,11 +3,13 @@ import { Flame } from "lucide-react";
 import ProductGrid from "@/components/ProductGrid";
 import { getTrendingProducts } from "@/lib/data/products";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Trending",
-  description: "See what's hot right now at DollNepal — our most-loved dolls, bouquets, gifts and combos in Nepal.",
+  title: "Trending Dolls, Teddy & Gifts in Nepal",
+  description: "See what's hot right now at DollNepal: our most-loved dolls, teddy plush, bouquets and gift combos in Nepal, delivered across the country.",
+  alternates: { canonical: "/trending" },
+  openGraph: { type: "website", title: "Trending gifts in Nepal | DollNepal", url: "/trending", locale: "en_NP", images: ["/logo.jpg"] },
 };
 
 export default async function TrendingPage() {

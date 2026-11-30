@@ -19,10 +19,10 @@ interface QuickResult {
 }
 
 const BROWSE = [
-  { label: "Dolls", href: "/shop?category=Doll" },
-  { label: "Bouquets", href: "/shop?category=Bouquet" },
-  { label: "Gifts", href: "/shop?category=Gifts" },
-  { label: "Combos", href: "/shop?category=Combo" },
+  { label: "Dolls", href: "/category/dolls" },
+  { label: "Bouquets", href: "/category/bouquets" },
+  { label: "Gifts", href: "/category/gifts" },
+  { label: "Combos", href: "/category/combos" },
 ];
 
 /**
@@ -199,7 +199,7 @@ export default function ProductSearch({ onClose }: { onClose: () => void }) {
                     </span>
                     <span className="shrink-0 text-right">
                       {r.soldOut ? (
-                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Out of stock</span>
+                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">Out of stock</span>
                       ) : (
                         <>
                           <span className="block text-sm font-bold text-brand-purple-700">{formatNPR(r.finalPrice)}</span>

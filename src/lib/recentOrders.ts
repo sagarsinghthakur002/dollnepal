@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { RECENT_ORDERS_KEY } from "@/lib/constants";
 
 /**
@@ -7,6 +8,7 @@ import { RECENT_ORDERS_KEY } from "@/lib/constants";
  * It lives in localStorage only; clearing it never touches the orders themselves.
  */
 const MAX = 10;
+const CHANGE_EVENT = "dollnepal:recent-orders";
 const ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
 
 export function readRecentOrders(): string[] {
@@ -21,6 +23,7 @@ export function readRecentOrders(): string[] {
 function write(ids: string[]) {
   try {
     localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify(ids.slice(0, MAX)));
+    window.dispatchEvent(new Event(CHANGE_EVENT)); // same-tab listeners (the header badge)
   } catch {
     // storage unavailable (private browsing…): history just won't persist
   }
@@ -39,4 +42,18 @@ export function forgetOrder(orderId: string) {
 export function forgetOrders(orderIds: string[]) {
   const drop = new Set(orderIds);
   write(readRecentOrders().filter((id) => !drop.has(id)));
+}
+
+function subscribe(callback: () => void) {
+  window.addEventListener(CHANGE_EVENT, callback);
+  window.addEventListener("storage", callback); // other tabs
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+/** How many orders this device remembers (0 on the server / before hydration). Updates live. */
+export function useRecentOrderCount(): number {
+  return useSyncExternalStore(subscribe, () => readRecentOrders().length, () => 0);
 }

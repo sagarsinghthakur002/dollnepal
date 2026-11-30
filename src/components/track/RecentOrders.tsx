@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { CheckCircle2, PackageOpen, Trash2 } from "lucide-react";
+import { CheckCircle2, PackageOpen, ShoppingBag, Trash2 } from "lucide-react";
 import DeleteOrderDialog from "@/components/order/DeleteOrderDialog";
 import { PaymentBadge, ShippingBadge } from "@/components/order/StatusBadge";
 import { getOrderSummariesAction } from "@/lib/actions/orders";
@@ -18,7 +18,7 @@ const formatDate = (iso: string) =>
  * "Your recent orders": the orders this device has placed or opened, with live status badges.
  * Each can be removed (unpaid orders are deleted for real after confirmation; others are only cleared from this list).
  */
-export default function RecentOrders({ removedNotice = false }: { removedNotice?: boolean }) {
+export default function RecentOrders({ removedNotice = false, showEmpty = false }: { removedNotice?: boolean; showEmpty?: boolean }) {
   const [orders, setOrders] = useState<OrderSummary[] | null>(null); // null = loading
   const [target, setTarget] = useState<OrderSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(removedNotice ? "Your order was deleted." : null);
@@ -42,10 +42,10 @@ export default function RecentOrders({ removedNotice = false }: { removedNotice?
     };
   }, []);
 
-  if (orders !== null && orders.length === 0 && !notice) return null;
+  if (orders !== null && orders.length === 0 && !notice && !showEmpty) return null;
 
   return (
-    <section aria-labelledby="recent-orders-heading" className="mt-12">
+    <section aria-labelledby="recent-orders-heading" className={showEmpty ? "" : "mt-12"}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 id="recent-orders-heading" className="font-display text-xl font-semibold text-neutral-900">
           Your recent orders
@@ -61,7 +61,23 @@ export default function RecentOrders({ removedNotice = false }: { removedNotice?
         )}
       </div>
 
-      {orders === null ? (
+      {orders !== null && orders.length === 0 && showEmpty ? (
+        <div className="mt-4 rounded-3xl bg-white px-6 py-12 text-center shadow-card ring-1 ring-black/5">
+          <ShoppingBag size={34} className="mx-auto text-neutral-300" aria-hidden />
+          <p className="mt-4 font-display text-lg font-semibold text-neutral-800">No orders on this device yet</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-neutral-500">
+            Orders you place here show up automatically. Placed one on another phone? Look it up with your Order ID.
+          </p>
+          <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
+            <Link href="/shop" className="inline-flex min-h-11 items-center justify-center rounded-full brand-gradient-bg px-6 py-2.5 text-sm font-semibold text-white shadow-soft">
+              Start shopping
+            </Link>
+            <Link href="/track" className="inline-flex min-h-11 items-center justify-center rounded-full px-6 py-2.5 text-sm font-semibold text-brand-purple-600 ring-1 ring-brand-purple-200 hover:bg-brand-purple-50">
+              Track with an Order ID
+            </Link>
+          </div>
+        </div>
+      ) : orders === null ? (
         <ul className="mt-4 space-y-3" aria-label="Loading your orders">
           {[0, 1].map((i) => (
             <li key={i} className="h-24 animate-pulse rounded-2xl bg-white ring-1 ring-black/5" />

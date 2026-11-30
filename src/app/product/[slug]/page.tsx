@@ -6,27 +6,40 @@ import { ChevronRight, MessageCircle, QrCode, Truck } from "lucide-react";
 import ProductGrid from "@/components/ProductGrid";
 import ProductDetailClient from "@/components/ProductDetailClient";
 import PriceDisplay from "@/components/PriceDisplay";
+import { categoryHref } from "@/lib/categories";
+import { SITE_URL, absoluteUrl, breadcrumbJsonLd, jsonLd } from "@/lib/seo";
 import { SITE_INFO } from "@/lib/siteInfo";
 import { hasDiscount, getFinalPrice } from "@/lib/pricing";
 import { formatNPR } from "@/lib/currency";
 import { getAvailableColors, isProductSoldOut } from "@/lib/stock";
 import { getProductById, getRelatedProducts } from "@/lib/data/products";
 
-export const dynamic = "force-dynamic";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+// Static per product, refreshed every minute and instantly after an admin edit.
+export const revalidate = 60;
 
 type Props = { params: Promise<{ slug: string }> };
+
+// No product is pre-built; each one is generated on first visit, then cached and refreshed (ISR).
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductById(slug);
-  if (!product) return { title: "Product not found" };
+  if (!product) return { title: "Product not found", robots: { index: false } };
+
+  const price = getFinalPrice(product.price, product.discountPercent);
+  const text = descriptionPlain(product.description).replace(/\s+/g, " ").trim();
+  const description = `${text ? `${text.slice(0, 110).trim()}${text.length > 110 ? "…" : ""} ` : `${product.name} (${product.category}). `}Buy online in Nepal for ${formatNPR(price)}. Delivered across Nepal by NCM & Upaya.`;
+  const url = `/product/${product.id}`;
 
   return {
-    title: product.name,
-    description: descriptionPlain(product.description) || `${product.name} — ${product.category} available at DollNepal, Nepal.`,
-    openGraph: { images: [product.imageUrl] },
+    title: `${product.name} – Buy in Nepal`,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: "website", title: `${product.name} | DollNepal`, description, url, locale: "en_NP", images: [{ url: product.imageUrl, alt: product.name }] },
+    twitter: { card: "summary_large_image", title: product.name, description, images: [product.imageUrl] },
   };
 }
 
@@ -37,33 +50,58 @@ export default async function ProductDetailPage({ params }: Props) {
 
   const related = await getRelatedProducts(product, 4);
 
-  const jsonLd = {
+  const price = getFinalPrice(product.price, product.discountPercent);
+  const images = Array.from(new Set([product.imageUrl, ...product.gallery, ...getAvailableColors(product).flatMap((c) => c.images)])).map(absoluteUrl);
+  const url = `/product/${product.id}`;
+
+  // Structured data mirrors what the page shows: name, price in NPR, stock status, category breadcrumb.
+  const structuredData = {
     "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: descriptionPlain(product.description),
-    image: [product.imageUrl, ...product.gallery, ...getAvailableColors(product).flatMap((c) => c.images)],
-    category: product.category,
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "NPR",
-      price: getFinalPrice(product.price, product.discountPercent),
-      availability: isProductSoldOut(product) ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
-    },
+    "@graph": [
+      {
+        "@type": "Product",
+        "@id": `${SITE_URL}${url}#product`,
+        name: product.name,
+        description: descriptionPlain(product.description) || `${product.name} (${product.category}) from DollNepal, Nepal.`,
+        image: images,
+        sku: product.id,
+        category: product.category,
+        url: absoluteUrl(url),
+        brand: { "@type": "Brand", name: "DollNepal" },
+        offers: {
+          "@type": "Offer",
+          url: absoluteUrl(url),
+          priceCurrency: "NPR",
+          price,
+          itemCondition: "https://schema.org/NewCondition",
+          availability: isProductSoldOut(product) ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+          seller: { "@id": `${SITE_URL}/#store` },
+          shippingDetails: {
+            "@type": "OfferShippingDetails",
+            shippingDestination: { "@type": "DefinedRegion", addressCountry: "NP" },
+          },
+        },
+      },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: product.category, path: categoryHref(product.category) },
+        { name: product.name, path: url },
+      ]),
+    ],
   };
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
       />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1.5 text-xs text-neutral-500">
           <Link href="/" className="hover:text-brand-pink-600">Home</Link>
           <ChevronRight size={13} />
-          <Link href={`/shop?category=${product.category}`} className="hover:text-brand-pink-600">{product.category}</Link>
+          <Link href={categoryHref(product.category)} className="hover:text-brand-pink-600">{product.category}</Link>
           <ChevronRight size={13} />
           <span className="text-neutral-700">{product.name}</span>
         </nav>

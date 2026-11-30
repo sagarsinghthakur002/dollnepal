@@ -1,83 +1,74 @@
 import type { Metadata, Viewport } from "next";
+import { Fredoka, Manrope } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import WhatsAppFloatButton from "@/components/WhatsAppFloatButton";
 import PwaRegister from "@/components/PwaRegister";
 import { CartProvider } from "@/components/cart/CartContext";
+import { SITE_URL, jsonLd, storeJsonLd, websiteJsonLd } from "@/lib/seo";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const fredoka = Fredoka({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-fredoka", display: "swap" });
+const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-manrope", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "DollNepal – Cute Gifts, Dolls & Bouquets in Nepal | Same-Day Delivery",
+    default: "DollNepal – Buy Dolls, Teddy & Gifts Online in Nepal",
     template: "%s | DollNepal",
   },
   description:
-    "DollNepal brings joy with premium dolls, gift bouquets, combo hampers and cute gifts — delivered across Nepal (Kathmandu, Pokhara & beyond) via Nepal Can Move, and shipped to the Nepali diaspora abroad.",
+    "Buy dolls, teddy plush, gift bouquets and combo hampers online in Nepal. Order from Kathmandu, pay by eSewa, Khalti or bank QR, delivery across Nepal via NCM & Upaya.",
   keywords: [
-    "gift delivery in Nepal",
-    "send dolls to Nepal",
-    "Nepal birthday gifts",
-    "gift bouquet Kathmandu",
-    "online gift shop Nepal",
-    "DollNepal",
-    "combo hamper Nepal",
-    "Nepali gift delivery abroad",
+    "doll in Nepal",
+    "dollnepal",
+    "gift in Nepal",
+    "surprise gift in Nepal",
+    "teddy in Nepal",
+    "big teddy Nepal",
+    "plush toys Nepal",
+    "gift combo Nepal",
+    "gift bouquet Nepal",
+    "online gift shop Kathmandu",
+    "send gifts to Nepal",
   ],
+  // Pages set their own canonical URL, OpenGraph url and title.
   openGraph: {
     type: "website",
     siteName: "DollNepal",
-    title: "DollNepal – Cute Gifts, Dolls & Bouquets in Nepal",
-    description:
-      "Premium dolls, gift bouquets, combo hampers and cute gifts — delivering joy across Nepal and to the Nepali diaspora.",
-    images: ["/logo.jpg"],
     locale: "en_NP",
-    url: "/",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "DollNepal – Cute Gifts, Dolls & Bouquets in Nepal",
-    description: "Premium dolls, gift bouquets, combo hampers and cute gifts — order online, delivered across Nepal.",
     images: ["/logo.jpg"],
   },
+  twitter: { card: "summary_large_image", images: ["/logo.jpg"] },
   icons: { icon: "/logo.jpg", apple: "/icons/apple-touch-icon.png" },
   applicationName: "DollNepal",
   appleWebApp: { capable: true, title: "DollNepal", statusBarStyle: "default" },
   formatDetection: { telephone: false },
   // iOS Safari / iOS home-screen apps
-  other: { "apple-mobile-web-app-capable": "yes", "mobile-web-app-capable": "yes" },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+    "mobile-web-app-capable": "yes",
+    "geo.region": "NP",
+    "geo.placename": "Kathmandu",
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: "#d31b70",
   width: "device-width",
+  viewportFit: "cover", // lets sticky bars respect the phone's home-indicator safe area
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "DollNepal",
-    url: SITE_URL,
-    logo: `${SITE_URL}/logo.jpg`,
-    description: "Premium dolls, gift bouquets, combo hampers and cute gifts in Nepal.",
-    contactPoint: {
-      "@type": "ContactPoint",
-      telephone: "+977-9761302887",
-      contactType: "customer service",
-      email: "dollnepal.np@gmail.com",
-    },
-  };
+  const structuredData = { "@context": "https://schema.org", "@graph": [storeJsonLd(), websiteJsonLd()] };
 
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${fredoka.variable} ${manrope.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
         />
         <CartProvider>
           <Navbar />

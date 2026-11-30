@@ -204,3 +204,16 @@ New order fields: `deliveryMethod`, `deliveryDestination`, `paymentOption`, `pay
   free-tier reads); the shop filters instantly in the browser and mirrors filters into the URL
   (`/shop?q=doll&min=500&max=2000&sort=price-asc&category=Gifts&stock=1`). The Daraz-style budget filter (Min/Max boxes and a slider,
   Rs. 0 – 20,000) compares the discounted price and is inclusive.
+
+## SEO / speed (added)
+
+- Set `NEXT_PUBLIC_SITE_URL` (e.g. `https://dollnepal.vercel.app`, no trailing slash) in Vercel: canonical URLs, the sitemap,
+  OpenGraph images, JSON-LD and `/llms.txt` all build on it.
+- Home, category pages (`/category/dolls|bouquets|gifts|combos`), trending, product and send-gifts pages are static + ISR
+  (refreshed every minute and instantly after an admin product edit via the `products` cache tag). `/shop` stays dynamic
+  because filters live in the URL, but reads the same cached catalogue.
+- Structured data: Store/OnlineStore + WebSite (SearchAction) site-wide, Product + BreadcrumbList on products,
+  CollectionPage/ItemList + BreadcrumbList + FAQPage on categories, FAQPage on home/help/send-gifts.
+  Keep FAQ and shop facts in `src/lib/siteInfo.ts`, `src/lib/categories.ts` and `src/components/HomeFaq.tsx` in line with real policies.
+- `robots.ts` allows search engines and AI crawlers on the public catalogue; `/llms.txt` summarises the shop for AI assistants.
+- Fonts load through `next/font` (needs internet at build time, which Vercel has).

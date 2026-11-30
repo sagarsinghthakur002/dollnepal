@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { adminDb } from "@/lib/firebase/admin";
 import { normalizeDiscountPercent } from "@/lib/pricing";
 import type { Product, ProductColor } from "@/lib/types";
@@ -48,39 +49,46 @@ export async function getAllProductsAdmin(): Promise<Product[]> {
   return snap.docs.map(toProduct);
 }
 
+/**
+ * Public storefront reads. The whole (small) catalogue is fetched once and shared for up to a minute,
+ * so page views don't each hit Firestore; admin edits clear it right away (tag "products").
+ * Trending / by-id / related are derived from the same cached list.
+ */
+export const PRODUCTS_CACHE_TAG = "products";
+
+const getCachedVisibleProducts = unstable_cache(
+  async (): Promise<Product[]> => (await getAllProductsAdmin()).filter(isVisible),
+  ["storefront-products"],
+  { revalidate: 60, tags: [PRODUCTS_CACHE_TAG] }
+);
+
 /** Public storefront: hidden products are excluded. */
 export async function getAllProducts(): Promise<Product[]> {
-  return (await getAllProductsAdmin()).filter(isVisible);
+  try {
+    return await getCachedVisibleProducts();
+  } catch (err) {
+    // While building, an unreachable database shouldn't fail the whole deploy: pages render empty and refresh on first visit.
+    // At runtime the error propagates, so a statically cached good page keeps being served instead.
+    if (process.env.NEXT_PHASE === "phase-production-build") return [];
+    throw err;
+  }
 }
 
-/** Hidden products return null (-> 404) unless `includeHidden` is set. */
+/** Hidden products return null (-> 404) unless `includeHidden` is set (admin: always a live read). */
 export async function getProductById(id: string, includeHidden = false): Promise<Product | null> {
+  if (!includeHidden) return (await getAllProducts()).find((p) => p.id === id) ?? null;
   const doc = await adminDb.collection(COLLECTION).doc(id).get();
-  if (!doc.exists) return null;
-  const product = toProduct(doc as QueryDocumentSnapshot);
-  if (!includeHidden && product.isHidden) return null;
-  return product;
+  return doc.exists ? toProduct(doc as QueryDocumentSnapshot) : null;
 }
 
 export async function getTrendingProducts(limit = 4): Promise<Product[]> {
-  const snap = await adminDb.collection(COLLECTION).where("trending", "==", true).get();
-  return snap.docs.map(toProduct).filter(isVisible).slice(0, limit);
+  return (await getAllProducts()).filter((p) => p.trending).slice(0, limit);
 }
 
 export async function getProductsByCategory(category: string): Promise<Product[]> {
-  // Sorted client-side (rather than .orderBy()) so this doesn't require a
-  // composite Firestore index on (category, createdAt).
-  const snap = await adminDb.collection(COLLECTION).where("category", "==", category).get();
-  return snap.docs
-    .map(toProduct)
-    .filter(isVisible)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return (await getAllProducts()).filter((p) => p.category === category); // already newest first
 }
 
 export async function getRelatedProducts(product: Product, limit = 4): Promise<Product[]> {
-  const snap = await adminDb.collection(COLLECTION).where("category", "==", product.category).get();
-  return snap.docs
-    .map(toProduct)
-    .filter((p) => p.id !== product.id && isVisible(p))
-    .slice(0, limit);
+  return (await getAllProducts()).filter((p) => p.category === product.category && p.id !== product.id).slice(0, limit);
 }

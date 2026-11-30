@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { Home, Info, Loader2, MapPin, Search, Store } from "lucide-react";
+import { ChevronDown, Home, Info, Loader2, MapPin, Search, ShoppingBag, Store } from "lucide-react";
 import { cartItemKey, useCart } from "@/components/cart/CartContext";
 import { createOrderAction, type DeliverySelection } from "@/lib/actions/orders";
 import { formatNPR } from "@/lib/currency";
@@ -36,22 +36,29 @@ const branchLabel = (b: Branch) =>
   b.district && b.district.toLowerCase() !== b.name.toLowerCase() ? `${titleCase(b.name)}, ${titleCase(b.district)}` : titleCase(b.name);
 
 const inputClass =
-  "w-full rounded-xl border border-neutral-200 px-4 py-3 text-base focus:border-brand-pink-400 focus:outline-none sm:text-sm";
+  "min-h-12 w-full min-w-0 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-base placeholder:text-neutral-400 focus:border-brand-pink-400 focus:outline-none focus:ring-2 focus:ring-brand-pink-100";
+const labelClass = "mb-1.5 block text-sm font-semibold text-neutral-700";
+const hintClass = "mt-1.5 text-[0.8125rem] leading-snug text-neutral-500";
 
 function optionClass(active: boolean, disabled = false) {
-  return `rounded-2xl border-2 p-4 text-left transition-colors ${
+  return `block min-h-16 w-full min-w-0 rounded-2xl border-2 p-4 text-left transition-colors ${
     active ? "border-brand-pink-500 bg-brand-pink-50" : "border-neutral-200 bg-white hover:border-neutral-300"
   } ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`;
 }
 
-function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Section({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-6">
-      <h2 className="flex items-center gap-3 font-display text-lg font-semibold text-neutral-900">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-cream-100 text-sm font-bold text-neutral-600">{n}</span>
-        {title}
-      </h2>
-      <div className="mt-4 space-y-4">{children}</div>
+    <section className="min-w-0 rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-6">
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full brand-gradient-bg text-sm font-bold text-white" aria-hidden>
+          {n}
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-display text-xl font-semibold leading-tight text-neutral-900">{title}</h2>
+          {hint && <p className="text-[0.8125rem] text-neutral-500">{hint}</p>}
+        </div>
+      </div>
+      <div className="mt-5 space-y-5">{children}</div>
     </section>
   );
 }
@@ -225,190 +232,10 @@ export default function CheckoutForm() {
     },
   ];
 
-  return (
-    <div className="grid gap-6 pb-24 lg:grid-cols-3 lg:gap-8 lg:pb-0">
-      <form id="checkout-form" onSubmit={handleSubmit} className="space-y-5 lg:col-span-2">
-        {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>}
-
-        <Section n={1} title="Your details">
-          <div>
-            <label htmlFor="co-name" className="mb-1 block text-xs font-semibold text-neutral-600">Full name</label>
-            <input id="co-name" type="text" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className={inputClass} />
-          </div>
-          <div>
-            <label htmlFor="co-phone" className="mb-1 block text-xs font-semibold text-neutral-600">Phone number</label>
-            <input id="co-phone" type="tel" required inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" className={inputClass} />
-            <p className="mt-1 text-xs text-neutral-500">The courier calls this number to arrange delivery.</p>
-          </div>
-        </Section>
-
-        <Section n={2} title="Delivery">
-          {ncmMode || branchesState === "loading" ? (
-            <>
-              <div ref={boxRef} className="relative">
-                <label htmlFor="co-area" className="mb-1 block text-xs font-semibold text-neutral-600">Delivery location</label>
-                <div className="relative">
-                  <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
-                  <input
-                    id="co-area"
-                    type="text"
-                    role="combobox"
-                    aria-expanded={open}
-                    aria-controls="co-area-list"
-                    autoComplete="off"
-                    value={query}
-                    disabled={branchesState === "loading"}
-                    onFocus={() => setOpen(true)}
-                    onChange={(e) => {
-                      setQuery(e.target.value);
-                      setOpen(true);
-                    }}
-                    placeholder={branchesState === "loading" ? "Loading delivery areas…" : "Type your district or city, e.g. Pokhara"}
-                    className={`${inputClass} pl-10 disabled:bg-neutral-50`}
-                  />
-                </div>
-                {open && branches.length > 0 && (
-                  <ul id="co-area-list" role="listbox" className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-xl border border-neutral-200 bg-white py-1 shadow-lg">
-                    {matches.length === 0 && <li className="px-4 py-2.5 text-sm text-neutral-500">No area matches “{query}”.</li>}
-                    {matches.map((b) => (
-                      <li key={b.name} role="option" aria-selected={selected?.name === b.name}>
-                        <button
-                          type="button"
-                          onClick={() => chooseBranch(b)}
-                          className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-sm text-neutral-700 hover:bg-brand-pink-50"
-                        >
-                          <MapPin size={14} className="shrink-0 text-neutral-400" />
-                          {branchLabel(b)}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="mt-1 text-xs text-neutral-500">Type your district or city and pick from the list.</p>
-              </div>
-
-              {rateError && <p className="text-xs text-red-600">Couldn&apos;t fetch delivery prices right now. Please pick the area again.</p>}
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-live="polite">
-                {methodCards.map(({ key, title, rate, sub, Icon }) => {
-                  const unavailable = !!rates && rate == null;
-                  const disabled = !rates || unavailable;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      disabled={disabled}
-                      aria-pressed={method === key && !unavailable}
-                      onClick={() => setMethod(key)}
-                      className={optionClass(method === key && !unavailable, disabled)}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 font-semibold text-neutral-900">
-                          <Icon size={16} /> {title}
-                        </span>
-                        <span className="font-bold text-neutral-900">
-                          {rateLoading ? (
-                            <Loader2 size={16} className="animate-spin text-neutral-400" />
-                          ) : rate != null ? (
-                            formatNPR(ncmDeliveryFee(rate, totalWeight))
-                          ) : (
-                            "—"
-                          )}
-                        </span>
-                      </span>
-                      <span className="mt-1.5 block text-xs text-neutral-500">{unavailable ? "Not available for this area" : sub}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div>
-                <label htmlFor="co-address" className="mb-1 block text-xs font-semibold text-neutral-600">
-                  {isBranchPickup ? "Note for the branch (optional)" : "House, street and nearby landmark"}
-                </label>
-                <textarea
-                  id="co-address"
-                  required={!isBranchPickup}
-                  rows={3}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder={isBranchPickup ? "e.g. I'll collect on Saturday" : "e.g. Ward 4, near Sajha bus stop, white house with blue gate"}
-                  className={inputClass}
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              {/* Fallback when live NCM prices aren't available: the fixed Inside / Outside Valley rates. */}
-              <div>
-                <label htmlFor="co-address" className="mb-1 block text-xs font-semibold text-neutral-600">Delivery address / location</label>
-                <textarea
-                  id="co-address"
-                  required
-                  rows={3}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="House no., street, ward, city"
-                  className={inputClass}
-                />
-              </div>
-              <fieldset>
-                <legend className="mb-1 block text-xs font-semibold text-neutral-600">Delivery region</legend>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {DELIVERY_REGIONS.map((r) => (
-                    <button key={r.value} type="button" aria-pressed={region === r.value} onClick={() => setRegion(r.value)} className={optionClass(region === r.value)}>
-                      <span className="block font-semibold text-neutral-900">{r.label}</span>
-                      <span className="block text-xs text-neutral-500">from {formatNPR(r.baseRate)}</span>
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            </>
-          )}
-
-          <p className="flex items-start gap-1.5 text-xs leading-relaxed text-neutral-500">
-            <Info size={14} className="mt-0.5 shrink-0 text-neutral-400" aria-hidden />
-            <span>
-              Parcel weight: {totalWeight} kg. Note: Base delivery rate applies for total order weight up to {BASE_WEIGHT_KG} kg. An additional base rate charge is added for every extra 1 kg over {BASE_WEIGHT_KG} kg.
-            </span>
-          </p>
-        </Section>
-
-        <Section n={3} title="Payment">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button type="button" aria-pressed={paymentOption === "cod"} onClick={() => setPaymentOption("cod")} className={optionClass(paymentOption === "cod")}>
-              <span className="block font-semibold text-neutral-900">Cash on delivery</span>
-              <span className="mt-1 block text-xs text-neutral-500">Pay the delivery fee now, the rest in cash</span>
-            </button>
-            <button type="button" aria-pressed={paymentOption === "full"} onClick={() => setPaymentOption("full")} className={optionClass(paymentOption === "full")}>
-              <span className="block font-semibold text-neutral-900">Pay in full now</span>
-              <span className="mt-1 block text-xs text-neutral-500">eSewa, Khalti or bank transfer</span>
-            </button>
-          </div>
-          <p className="rounded-xl bg-brand-cream-100 px-4 py-3 text-xs leading-relaxed text-neutral-600">
-            {paymentOption === "cod"
-              ? "After you place the order you'll pay only the delivery fee online (eSewa, Khalti or bank QR) and upload the screenshot. You pay the product price in cash when the parcel arrives."
-              : "After you place the order you'll pay the full amount online (eSewa, Khalti or bank QR) and upload the screenshot."}
-          </p>
-
-          <div className="rounded-2xl border border-neutral-200 p-4">
-            <p className="mb-3 text-sm font-semibold text-neutral-800">Pay by QR — you can pay as soon as you place the order</p>
-            <PaymentQrSelector tab={payTab} onTabChange={setPayTab} amount={deliveryCharge == null ? null : payNow} idPrefix="co-pay" />
-          </div>
-
-          <div id="co-proof" className="rounded-2xl border border-neutral-200 p-4">
-            <p className="text-sm font-semibold text-neutral-800">Upload your payment screenshot</p>
-            <p className="mb-3 mt-1 text-xs text-neutral-500">
-              Pay using the QR above, then add a screenshot of the successful payment (showing the amount). Your order is confirmed once you place it with the screenshot.
-            </p>
-            <ProofUploader onChange={setProof} disabled={submitting} />
-            <SubmitProgress phase={phase} progress={progress} />
-          </div>
-        </Section>
-      </form>
-
-      <aside className="h-fit rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-6 lg:sticky lg:top-32">
-        <h2 className="font-display text-lg font-semibold text-neutral-900">Your order</h2>
+  // Order lines + totals: shown in a collapsible panel on phones and in the sticky sidebar on desktop.
+  const summaryContent = (
+    <>
+      <h2 className="hidden font-display text-xl font-semibold text-neutral-900 lg:block">Your order</h2>
         <ul className="mt-4 space-y-3">
           {items.map((item) => (
             <li key={cartItemKey(item)} className="flex items-center gap-3">
@@ -459,6 +286,207 @@ export default function CheckoutForm() {
             )}
           </div>
         )}
+    </>
+  );
+
+  const totalLabel = deliveryCharge == null ? "Choose area" : formatNPR(grandTotal);
+
+  return (
+    <div className="grid gap-4 pb-32 lg:grid-cols-3 lg:gap-8 lg:pb-0">
+      {/* Phones: order summary on top, collapsed. */}
+      <details className="group rounded-2xl bg-white shadow-card ring-1 ring-black/5 lg:hidden">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2 text-sm font-semibold text-brand-pink-600">
+            <ShoppingBag size={16} aria-hidden /> Order summary ({items.reduce((n, i) => n + i.qty, 0)})
+            <ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden />
+          </span>
+          <span className="font-display text-base font-semibold text-neutral-900">{totalLabel}</span>
+        </summary>
+        <div className="border-t border-neutral-100 px-4 pb-4 pt-4">{summaryContent}</div>
+      </details>
+
+      <form id="checkout-form" onSubmit={handleSubmit} className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-2">
+        {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>}
+
+        <Section n={1} title="Your details" hint="So the courier can reach you">
+          <div>
+            <label htmlFor="co-name" className={labelClass}>Full name</label>
+            <input id="co-name" type="text" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor="co-phone" className={labelClass}>Phone number</label>
+            <input id="co-phone" type="tel" required inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" className={inputClass} />
+            <p className={hintClass}>The courier calls this number to arrange delivery.</p>
+          </div>
+        </Section>
+
+        <Section n={2} title="Delivery" hint="Choose your area to see the delivery price">
+          {ncmMode || branchesState === "loading" ? (
+            <>
+              <div ref={boxRef} className="relative">
+                <label htmlFor="co-area" className={labelClass}>Delivery location</label>
+                <div className="relative">
+                  <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+                  <input
+                    id="co-area"
+                    type="text"
+                    role="combobox"
+                    aria-expanded={open}
+                    aria-controls="co-area-list"
+                    autoComplete="off"
+                    value={query}
+                    disabled={branchesState === "loading"}
+                    onFocus={() => setOpen(true)}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setOpen(true);
+                    }}
+                    placeholder={branchesState === "loading" ? "Loading delivery areas…" : "Type your district or city, e.g. Pokhara"}
+                    className={`${inputClass} pl-10 disabled:bg-neutral-50`}
+                  />
+                </div>
+                {open && branches.length > 0 && (
+                  <ul id="co-area-list" role="listbox" className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-xl border border-neutral-200 bg-white py-1 shadow-lg">
+                    {matches.length === 0 && <li className="px-4 py-2.5 text-sm text-neutral-500">No area matches “{query}”.</li>}
+                    {matches.map((b) => (
+                      <li key={b.name} role="option" aria-selected={selected?.name === b.name}>
+                        <button
+                          type="button"
+                          onClick={() => chooseBranch(b)}
+                          className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-sm text-neutral-700 hover:bg-brand-pink-50"
+                        >
+                          <MapPin size={14} className="shrink-0 text-neutral-400" />
+                          {branchLabel(b)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className={hintClass}>Type your district or city and pick from the list.</p>
+              </div>
+
+              {rateError && <p className="text-xs text-red-600">Couldn&apos;t fetch delivery prices right now. Please pick the area again.</p>}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-live="polite">
+                {methodCards.map(({ key, title, rate, sub, Icon }) => {
+                  const unavailable = !!rates && rate == null;
+                  const disabled = !rates || unavailable;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={method === key && !unavailable}
+                      onClick={() => setMethod(key)}
+                      className={optionClass(method === key && !unavailable, disabled)}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 font-semibold text-neutral-900">
+                          <Icon size={16} /> {title}
+                        </span>
+                        <span className="font-bold text-neutral-900">
+                          {rateLoading ? (
+                            <Loader2 size={16} className="animate-spin text-neutral-400" />
+                          ) : rate != null ? (
+                            formatNPR(ncmDeliveryFee(rate, totalWeight))
+                          ) : (
+                            "—"
+                          )}
+                        </span>
+                      </span>
+                      <span className="mt-1.5 block text-xs text-neutral-500">{unavailable ? "Not available for this area" : sub}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div>
+                <label htmlFor="co-address" className={labelClass}>
+                  {isBranchPickup ? "Note for the branch (optional)" : "House, street and nearby landmark"}
+                </label>
+                <textarea
+                  id="co-address"
+                  required={!isBranchPickup}
+                  rows={3}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder={isBranchPickup ? "e.g. I'll collect on Saturday" : "e.g. Ward 4, near Sajha bus stop, white house with blue gate"}
+                  className={inputClass}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Fallback when live NCM prices aren't available: the fixed Inside / Outside Valley rates. */}
+              <div>
+                <label htmlFor="co-address" className={labelClass}>Delivery address / location</label>
+                <textarea
+                  id="co-address"
+                  required
+                  rows={3}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="House no., street, ward, city"
+                  className={inputClass}
+                />
+              </div>
+              <fieldset>
+                <legend className={labelClass}>Delivery region</legend>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {DELIVERY_REGIONS.map((r) => (
+                    <button key={r.value} type="button" aria-pressed={region === r.value} onClick={() => setRegion(r.value)} className={optionClass(region === r.value)}>
+                      <span className="block font-semibold text-neutral-900">{r.label}</span>
+                      <span className="block text-xs text-neutral-500">from {formatNPR(r.baseRate)}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            </>
+          )}
+
+          <p className="flex items-start gap-1.5 text-xs leading-relaxed text-neutral-500">
+            <Info size={14} className="mt-0.5 shrink-0 text-neutral-400" aria-hidden />
+            <span>
+              Parcel weight: {totalWeight} kg. Note: Base delivery rate applies for total order weight up to {BASE_WEIGHT_KG} kg. An additional base rate charge is added for every extra 1 kg over {BASE_WEIGHT_KG} kg.
+            </span>
+          </p>
+        </Section>
+
+        <Section n={3} title="Payment" hint="Pay by QR, then add your screenshot">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button type="button" aria-pressed={paymentOption === "cod"} onClick={() => setPaymentOption("cod")} className={optionClass(paymentOption === "cod")}>
+              <span className="block font-semibold text-neutral-900">Cash on delivery</span>
+              <span className="mt-1 block text-xs text-neutral-500">Pay the delivery fee now, the rest in cash</span>
+            </button>
+            <button type="button" aria-pressed={paymentOption === "full"} onClick={() => setPaymentOption("full")} className={optionClass(paymentOption === "full")}>
+              <span className="block font-semibold text-neutral-900">Pay in full now</span>
+              <span className="mt-1 block text-xs text-neutral-500">eSewa, Khalti or bank transfer</span>
+            </button>
+          </div>
+          <p className="rounded-xl bg-brand-cream-100 px-4 py-3 text-xs leading-relaxed text-neutral-600">
+            {paymentOption === "cod"
+              ? "After you place the order you'll pay only the delivery fee online (eSewa, Khalti or bank QR) and upload the screenshot. You pay the product price in cash when the parcel arrives."
+              : "After you place the order you'll pay the full amount online (eSewa, Khalti or bank QR) and upload the screenshot."}
+          </p>
+
+          <div className="rounded-2xl border border-neutral-200 p-4">
+            <p className="mb-3 text-sm font-semibold text-neutral-800">Pay by QR — you can pay as soon as you place the order</p>
+            <PaymentQrSelector tab={payTab} onTabChange={setPayTab} amount={deliveryCharge == null ? null : payNow} idPrefix="co-pay" />
+          </div>
+
+          <div id="co-proof" className="rounded-2xl border border-neutral-200 p-4">
+            <p className="text-sm font-semibold text-neutral-800">Upload your payment screenshot</p>
+            <p className="mb-3 mt-1 text-xs text-neutral-500">
+              Pay using the QR above, then add a screenshot of the successful payment (showing the amount). Your order is confirmed once you place it with the screenshot.
+            </p>
+            <ProofUploader onChange={setProof} disabled={submitting} />
+            <SubmitProgress phase={phase} progress={progress} />
+          </div>
+        </Section>
+      </form>
+
+      <aside className="hidden h-fit min-w-0 rounded-3xl bg-white p-6 shadow-card ring-1 ring-black/5 lg:sticky lg:top-32 lg:block">
+        {summaryContent}
 
         <button
           type="submit"
@@ -472,7 +500,7 @@ export default function CheckoutForm() {
       </aside>
 
       {/* Phones: total + Place order stay visible while filling in the form. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-neutral-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="min-w-0">
           <p className="text-xs text-neutral-500">{deliveryCharge == null ? "Total" : paymentOption === "cod" ? "Pay now" : "Total"}</p>
           <p className="font-display text-lg font-semibold text-neutral-900">
@@ -483,7 +511,7 @@ export default function CheckoutForm() {
           type="submit"
           form="checkout-form"
           disabled={submitting || (ncmMode && deliveryCharge == null)}
-          className="ml-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full brand-gradient-bg px-7 py-3 text-sm font-semibold text-white shadow-soft disabled:opacity-60"
+          className="ml-auto inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full brand-gradient-bg px-7 py-3 text-base font-semibold text-white shadow-soft disabled:opacity-60"
         >
           {submitting && <Loader2 size={16} className="animate-spin" aria-hidden />}
           {phase === "uploading" ? `Uploading ${progress}%` : phase === "saving" ? "Confirming…" : submitting ? "Placing…" : "Place order"}

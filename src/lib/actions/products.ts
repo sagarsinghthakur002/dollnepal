@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { PRODUCTS_CACHE_TAG } from "@/lib/data/products";
 import { FieldValue } from "firebase-admin/firestore";
 import { del } from "@vercel/blob";
 import { adminDb } from "@/lib/firebase/admin";
@@ -119,12 +120,15 @@ function validate(input: ProductInput) {
 }
 
 function revalidateStorefront() {
+  revalidateTag(PRODUCTS_CACHE_TAG, { expire: 0 }); // customers see the change immediately
   revalidatePath("/");
   revalidatePath("/shop");
   revalidatePath("/trending");
   revalidatePath("/cart");
   revalidatePath("/admin/products");
   revalidatePath("/sitemap.xml");
+  revalidatePath("/llms.txt");
+  revalidatePath("/category/[slug]", "page");
 }
 
 export async function createProductAction(

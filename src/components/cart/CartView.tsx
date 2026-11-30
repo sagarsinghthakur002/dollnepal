@@ -53,7 +53,7 @@ export default function CartView() {
                     {" "}
                     <span className="text-xs text-neutral-400 line-through">{formatNPR(item.originalPrice)}</span>
                     {item.discountPercent ? (
-                      <span className="ml-1 rounded bg-red-50 px-1 py-0.5 text-[10px] font-bold text-red-600">-{item.discountPercent}%</span>
+                      <span className="ml-1 rounded bg-red-50 px-1 py-0.5 text-xs font-bold text-red-600">-{item.discountPercent}%</span>
                     ) : null}
                   </>
                 )}

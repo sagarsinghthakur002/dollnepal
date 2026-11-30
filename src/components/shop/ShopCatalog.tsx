@@ -17,7 +17,7 @@ import {
   type CatalogFilters,
   type SortValue,
 } from "@/lib/catalog";
-import type { Product } from "@/lib/types";
+import type { Product, ProductCategory } from "@/lib/types";
 
 const CATEGORY_LABEL: Record<string, string> = { Doll: "Dolls", Bouquet: "Bouquets", Gifts: "Gifts", Combo: "Combos" };
 
@@ -26,8 +26,20 @@ const CATEGORY_LABEL: Record<string, string> = { Doll: "Dolls", Bouquet: "Bouque
  * All filtering happens in the browser on the products the server sent (a small catalogue), so results change as you type.
  * The filters are mirrored into the URL (?q=…&min=500&max=2000&sort=price-asc) so a filtered view can be shared or bookmarked.
  */
-export default function ShopCatalog({ products, initial }: { products: Product[]; initial: CatalogFilters }) {
-  const [filters, setFilters] = useState<CatalogFilters>(initial);
+export default function ShopCatalog({
+  products,
+  initial,
+  basePath = "/shop",
+  lockCategory,
+}: {
+  products: Product[];
+  initial: CatalogFilters;
+  /** Address the filters are mirrored to (a category page keeps its own URL). */
+  basePath?: string;
+  /** On a category page the category is fixed: no category pills, and it never appears in the URL. */
+  lockCategory?: ProductCategory;
+}) {
+  const [filters, setFilters] = useState<CatalogFilters>(lockCategory ? { ...initial, category: lockCategory } : initial);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Typing stays responsive: the (cheap) list recalculation can lag a frame behind the text box.
@@ -48,26 +60,26 @@ export default function ShopCatalog({ products, initial }: { products: Product[]
   // Keep the address bar in step with the filters (without adding a history entry per keystroke).
   useEffect(() => {
     const timer = setTimeout(() => {
-      const qs = catalogQueryString(filters);
-      const next = qs ? `/shop?${qs}` : "/shop";
+      const qs = catalogQueryString(lockCategory ? { ...filters, category: "All" } : filters);
+      const next = qs ? `${basePath}?${qs}` : basePath;
       if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, "", next);
     }, 300);
     return () => clearTimeout(timer);
-  }, [filters]);
+  }, [filters, basePath, lockCategory]);
 
   const set = (patch: Partial<CatalogFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const clearAll = () => {
-    setFilters(DEFAULT_FILTERS);
+    setFilters({ ...DEFAULT_FILTERS, category: lockCategory ?? "All" });
     searchRef.current?.focus();
   };
 
   const searching = filters.q.trim().length > 0;
-  const filtered = hasActiveFilters(filters);
+  const filtered = hasActiveFilters(lockCategory ? { ...filters, category: "All" } : filters);
 
   // Filter "pills" that can each be dismissed on their own.
   const pills: { key: string; label: string; remove: () => void }[] = [];
   if (searching) pills.push({ key: "q", label: `“${filters.q.trim()}”`, remove: () => set({ q: "" }) });
-  if (filters.category !== "All") pills.push({ key: "category", label: CATEGORY_LABEL[filters.category] ?? filters.category, remove: () => set({ category: "All" }) });
+  if (!lockCategory && filters.category !== "All") pills.push({ key: "category", label: CATEGORY_LABEL[filters.category] ?? filters.category, remove: () => set({ category: "All" }) });
   if (filters.priceMin != null || filters.priceMax != null)
     pills.push({ key: "price", label: formatPriceRange(filters.priceMin, filters.priceMax), remove: () => set({ priceMin: null, priceMax: null }) });
   if (filters.inStockOnly) pills.push({ key: "stock", label: "In stock only", remove: () => set({ inStockOnly: false }) });
@@ -131,9 +143,11 @@ export default function ShopCatalog({ products, initial }: { products: Product[]
       </div>
 
       {/* Category */}
-      <div className="mt-4">
-        <CategoryFilter options={categoryOptions} active={filters.category} onChange={(category) => set({ category })} />
-      </div>
+      {!lockCategory && (
+        <div className="mt-4">
+          <CategoryFilter options={categoryOptions} active={filters.category} onChange={(category) => set({ category })} />
+        </div>
+      )}
 
       {/* Budget dropdown + stock switch */}
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">

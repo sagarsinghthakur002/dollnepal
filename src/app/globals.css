@@ -1,9 +1,19 @@
-@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
+/* Fonts come from next/font (see layout.tsx): self-hosted, preloaded, no layout shift. */
+@theme inline {
+  --font-display: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
 @theme {
-  --font-display: "Fredoka", system-ui, sans-serif;
-  --font-sans: "Manrope", system-ui, sans-serif;
+  /*
+   * Readable floors: small text never drops below a comfortable size on a phone, while the
+   * root size below scales everything else smoothly with the screen.
+   */
+  --text-xs: max(0.75rem, 12px);
+  --text-sm: max(0.875rem, 13.5px);
+  --text-base: max(1rem, 16px); /* also keeps iOS from zooming into form fields */
 
   --color-brand-pink-50: #fff1f7;
   --color-brand-pink-100: #ffe1ee;
@@ -51,13 +61,34 @@
   color-scheme: light;
 }
 
+/*
+ * One fluid root size: 15px on small phones, ~16px on laptops, up to ~17.5px on very large monitors.
+ * Every rem-based Tailwind size (text, spacing, buttons) scales proportionally with it.
+ */
+html {
+  font-size: clamp(0.9375rem, 0.89rem + 0.18vw, 1.09375rem);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background-color: var(--color-brand-cream-100);
   color: #2a1220;
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
 }
 
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-display);
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 .brand-gradient-text {

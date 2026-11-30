@@ -8,7 +8,7 @@ import { isProductSoldOut } from "@/lib/stock";
 import { SITE_INFO } from "@/lib/siteInfo";
 import { buildGeneralWhatsAppLink } from "@/lib/whatsapp";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Send Gifts to Nepal from Abroad",

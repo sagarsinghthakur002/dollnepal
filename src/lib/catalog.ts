@@ -21,9 +21,6 @@ export type SortValue = (typeof SORT_OPTIONS)[number]["value"];
 export const PRICE_FILTER_MAX = 20000;
 export const PRICE_SLIDER_STEP = 500;
 
-/** Quick budget chips: "Up to X" fills Min 0 / Max X. */
-export const BUDGET_CHIPS = [1000, 2000, 5000, 10000, 20000] as const;
-
 const clampPrice = (n: number) => Math.min(PRICE_FILTER_MAX, Math.max(0, Math.round(n)));
 const asPrice = (v: string | string[] | undefined): number | null => {
   const raw = Array.isArray(v) ? v[0] : v;

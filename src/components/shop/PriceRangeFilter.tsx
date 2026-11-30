@@ -1,17 +1,79 @@
 "use client";
 
-import { useState } from "react";
-import { BUDGET_CHIPS, PRICE_FILTER_MAX, PRICE_SLIDER_STEP } from "@/lib/catalog";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { PRICE_FILTER_MAX, PRICE_SLIDER_STEP, formatPriceRange } from "@/lib/catalog";
 
 const inputClass =
   "min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-base focus:border-brand-pink-400 focus:outline-none focus:ring-2 focus:ring-brand-pink-100 sm:text-sm";
 
 /**
- * Daraz-style budget filter: Min / Max inputs (Rs. 0 – 20,000) with Apply (or Enter) and Reset,
- * a max-price slider, and "Up to …" quick chips. The parent re-mounts it (via `key`) whenever the applied range
- * changes from elsewhere, so the boxes always show what is actually applied.
+ * Daraz-style budget filter as a dropdown: a "Price" button that opens a panel with Min / Max inputs
+ * (Rs. 0 – 20,000), a max-price slider, Apply (or Enter) and Reset. Closes on Apply, Reset, Escape or an outside click.
  */
 export default function PriceRangeFilter({
+  min,
+  max,
+  onApply,
+}: {
+  min: number | null;
+  max: number | null;
+  onApply: (min: number | null, max: number | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const active = min != null || max != null;
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent | TouchEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+          active ? "bg-neutral-900 text-white" : "bg-white text-neutral-700 ring-1 ring-neutral-200 hover:ring-brand-pink-300"
+        }`}
+      >
+        {active ? formatPriceRange(min, max) : "Price"}
+        <ChevronDown size={16} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      {open && (
+        <div role="dialog" aria-label="Budget filter" className="absolute left-0 top-full z-30 mt-2 w-[min(22rem,calc(100vw-2rem))]">
+          <BudgetPanel
+            min={min}
+            max={max}
+            onApply={(lo, hi) => {
+              onApply(lo, hi);
+              setOpen(false);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BudgetPanel({
   min,
   max,
   onApply,
@@ -55,7 +117,6 @@ export default function PriceRangeFilter({
   }
 
   const sliderValue = draftMax.trim() === "" || !Number.isFinite(Number(draftMax)) ? PRICE_FILTER_MAX : Math.min(PRICE_FILTER_MAX, Number(draftMax));
-  const chipActive = (v: number) => min == null && max === v;
 
   return (
     <form
@@ -64,30 +125,14 @@ export default function PriceRangeFilter({
         apply();
       }}
       aria-label="Budget filter"
-      className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-5"
+      className="rounded-3xl bg-white p-4 shadow-soft ring-1 ring-black/10 sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-base font-semibold text-neutral-900">Budget</h2>
         <p className="text-xs text-neutral-500">Rs. 0 – {PRICE_FILTER_MAX.toLocaleString("en-US")}</p>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Quick budgets">
-        {BUDGET_CHIPS.map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={chipActive(v)}
-            onClick={() => onApply(null, v)}
-            className={`inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              chipActive(v) ? "bg-neutral-900 text-white" : "bg-neutral-50 text-neutral-700 ring-1 ring-neutral-200 hover:ring-brand-pink-300"
-            }`}
-          >
-            Up to {v.toLocaleString("en-US")}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-4 flex items-end gap-2 sm:gap-3">
+      <div className="mt-3 flex items-end gap-2 sm:gap-3">
         <div className="flex-1">
           <label htmlFor="price-min" className="mb-1 block text-xs font-semibold text-neutral-600">
             Min (Rs.)

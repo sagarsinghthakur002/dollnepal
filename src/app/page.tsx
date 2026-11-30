@@ -1,5 +1,4 @@
 import Hero from "@/components/Hero";
-import BudgetShortcuts from "@/components/BudgetShortcuts";
 import CategoryShowcase from "@/components/CategoryShowcase";
 import HowItWorks from "@/components/HowItWorks";
 import SendFromAbroadBanner from "@/components/SendFromAbroadBanner";
@@ -22,8 +21,6 @@ export default async function HomePage() {
       <Hero backgroundUrl={hero.imageUrl} mobileBackgroundUrl={hero.mobileImageUrl} />
 
       <CategoryShowcase products={products} />
-
-      <BudgetShortcuts products={products} />
 
       <TrendingSection products={trending} />
 

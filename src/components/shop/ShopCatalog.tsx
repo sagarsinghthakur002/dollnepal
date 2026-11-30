@@ -135,17 +135,9 @@ export default function ShopCatalog({ products, initial }: { products: Product[]
         <CategoryFilter options={categoryOptions} active={filters.category} onChange={(category) => set({ category })} />
       </div>
 
-      {/* Budget */}
-      <div className="mt-4">
-        <PriceRangeFilter
-          key={`${filters.priceMin ?? ""}-${filters.priceMax ?? ""}`}
-          min={filters.priceMin}
-          max={filters.priceMax}
-          onApply={(priceMin, priceMax) => set({ priceMin, priceMax })}
-        />
-      </div>
-
-      <div className="mt-3">
+      {/* Budget dropdown + stock switch */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <PriceRangeFilter min={filters.priceMin} max={filters.priceMax} onApply={(priceMin, priceMax) => set({ priceMin, priceMax })} />
         <button
           type="button"
           role="switch"

@@ -51,7 +51,7 @@ export default function ProductDetailClient({
 
   return (
     <div className="grid gap-8 md:grid-cols-2 md:gap-10">
-      <div>
+      <div className="min-w-0">
         <div className="relative aspect-square overflow-hidden rounded-3xl bg-brand-cream-200 shadow-card">
           {soldOut && (
             <span className="absolute right-4 top-4 z-10 rounded-full bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow">
@@ -82,7 +82,7 @@ export default function ProductDetailClient({
                     src === active ? "ring-brand-pink-500" : "ring-transparent hover:ring-neutral-300"
                   }`}
                 >
-                  <Image src={src} alt="" fill sizes="72px" className="object-cover" />
+                  <Image src={src} alt={`${product.name} – photo ${i + 1}`} fill sizes="72px" className="object-cover" />
                 </button>
               </li>
             ))}
@@ -90,7 +90,7 @@ export default function ProductDetailClient({
         )}
       </div>
 
-      <aside>
+      <aside className="min-w-0">
         {header}
 
         {colors.length > 0 && !soldOut && (
@@ -118,7 +118,7 @@ export default function ProductDetailClient({
                       className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-neutral-200 ring-1 ring-black/10"
                       style={c.hex && !c.images[0] ? { backgroundColor: c.hex } : undefined}
                     >
-                      {c.images[0] && <Image src={c.images[0]} alt="" fill sizes="36px" className="object-cover" />}
+                      {c.images[0] && <Image src={c.images[0]} alt={`${product.name} in ${c.name}`} fill sizes="36px" className="object-cover" />}
                     </span>
                     {c.hex && <span className="h-3 w-3 rounded-full ring-1 ring-black/10" style={{ backgroundColor: c.hex }} aria-hidden />}
                     {c.name}

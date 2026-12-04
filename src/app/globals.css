@@ -69,6 +69,21 @@ html {
   font-size: clamp(0.9375rem, 0.89rem + 0.18vw, 1.09375rem);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Smooth in-page jumps (#delivery, #faq…) that stop below the sticky header. */
+  scroll-behavior: smooth;
+  scroll-padding-top: 6.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 body {
@@ -77,6 +92,8 @@ body {
   line-height: 1.6;
   text-rendering: optimizeLegibility;
   overflow-wrap: break-word;
+  /* Safety net: nothing may ever create a sideways scrollbar. `clip` (unlike `hidden`) keeps position: sticky working. */
+  overflow-x: clip;
 }
 
 h1, h2, h3, h4, .font-display {

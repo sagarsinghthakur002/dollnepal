@@ -1,6 +1,6 @@
 import type { Courier } from "./couriers";
 
-export type ProductCategory = "Doll" | "Bouquet" | "Gifts" | "Combo";
+export type ProductCategory = "Doll" | "Bouquet" | "Tumbler" | "Combo";
 
 export interface ProductColor {
   name: string;
@@ -25,6 +25,7 @@ export interface Product {
   isOutOfStock: boolean; // shown with an "Out of Stock" badge, cannot be added to cart
   isHidden: boolean; // hidden from the public storefront, still visible in admin
   createdAt: string; // ISO
+  updatedAt: string; // ISO (falls back to createdAt for products never edited)
 }
 
 export interface CartItem {

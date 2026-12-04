@@ -214,6 +214,22 @@ New order fields: `deliveryMethod`, `deliveryDestination`, `paymentOption`, `pay
   because filters live in the URL, but reads the same cached catalogue.
 - Structured data: Store/OnlineStore + WebSite (SearchAction) site-wide, Product + BreadcrumbList on products,
   CollectionPage/ItemList + BreadcrumbList + FAQPage on categories, FAQPage on home/help/send-gifts.
-  Keep FAQ and shop facts in `src/lib/siteInfo.ts`, `src/lib/categories.ts` and `src/components/HomeFaq.tsx` in line with real policies.
+  Keep FAQ and shop facts in `src/lib/siteInfo.ts`, `src/lib/categories.ts` and `src/lib/faq.ts` and `src/app/help/page.tsx` in line with real policies.
 - `robots.ts` allows search engines and AI crawlers on the public catalogue; `/llms.txt` summarises the shop for AI assistants.
 - Fonts load through `next/font` (needs internet at build time, which Vercel has).
+
+## SEO, AEO & GEO
+
+- **Canonical host:** `NEXT_PUBLIC_SITE_URL` defaults to `https://www.dollnepal.shop`. In Vercel set it to that value and make `www.dollnepal.shop` the *primary* domain
+  (the apex `dollnepal.shop` then redirects to it; `next.config.ts` also redirects the apex when the site URL starts with `www.`).
+- **Every public route** builds its metadata with `pageMetadata()` (`src/lib/seo.ts`): title (≤ 60 chars incl. brand), description (150–160 chars via `fitDescription`),
+  canonical, OpenGraph and Twitter card. Product pages build theirs from the product.
+- **Structured data:** `Store` + `OnlineStore` + `Organization` and `WebSite` + `SearchAction` (root layout), `Product` + `Offer` and `BreadcrumbList` (product pages),
+  `BreadcrumbList` (`/shop`, `/send-gifts-to-nepal`, category pages), `FAQPage` (every page that shows a `FaqList`). All JSON-LD goes through `jsonLd()` which escapes `<` as `\u003c`.
+- **Answer-first FAQs:** `src/lib/faq.ts` (40–60 word answers) is shown in the Help centre (together with the ordering questions), `/shop` and `/send-gifts-to-nepal`. The home page has no FAQ block. The occasion / collection links live in Help → "Gift ideas & collections".
+- **Collections:** `src/lib/categories.ts` defines the category pages (dolls, bouquets, tumblers, combos) and rule-based collection pages (big teddy, rose bouquet, chocolate bouquet,
+  Valentine, birthday, anniversary, for her, for him) served at `/category/<slug>`. Rule-based collections with no matching product are `noindex` and left out of the sitemap.
+- **Sitemap / robots / llms.txt:** `src/app/sitemap.ts` (products use their real `updatedAt`), `src/app/robots.ts` (Googlebot, Bingbot and the AI search crawlers allowed; admin, cart, checkout,
+  orders and API blocked), `/llms.txt` (a route, so it always matches the live catalogue).
+- Put extra official social profile URLs (e.g. the `@Dollnepal` page) in `SITE_INFO.extraSocialUrls` (`src/lib/siteInfo.ts`) — they are added to the structured data.
+- The old **Gifts** category is now **Tumbler**. Products saved with category `Gifts` are shown under Tumbler automatically; `/category/gifts` redirects to `/category/tumblers`.

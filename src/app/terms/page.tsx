@@ -1,10 +1,15 @@
+import { fitDescription, pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { SITE_INFO } from "@/lib/siteInfo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Terms of Sale",
-  description: "The terms that apply when you order from DollNepal.",
-};
+  description: fitDescription(
+    "The terms that apply when you order from DollNepal: prices in NPR, payment by eSewa, Khalti, bank QR or cash on delivery, delivery and returns.",
+    ["Read first."]
+  ),
+  path: "/terms",
+});
 
 export default function Page() {
   return (

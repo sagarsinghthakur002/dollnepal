@@ -61,7 +61,7 @@ export default function Footer() {
           <ul className="mt-4 space-y-2.5 text-sm">
             <li><Link href="/category/dolls" className="hover:text-brand-pink-300">Dolls</Link></li>
             <li><Link href="/category/bouquets" className="hover:text-brand-pink-300">Bouquets</Link></li>
-            <li><Link href="/category/gifts" className="hover:text-brand-pink-300">Gifts</Link></li>
+            <li><Link href="/category/tumblers" className="hover:text-brand-pink-300">Tumblers</Link></li>
             <li><Link href="/category/combos" className="hover:text-brand-pink-300">Combos</Link></li>
             <li><Link href="/trending" className="hover:text-brand-pink-300">Trending</Link></li>
             <li><Link href="/my-orders" className="hover:text-brand-pink-300">My Orders</Link></li>
@@ -78,6 +78,7 @@ export default function Footer() {
             <li><Link href="/help#payment" className="hover:text-brand-pink-300">Payments</Link></li>
             <li><Link href="/track" className="hover:text-brand-pink-300">Track my order</Link></li>
             <li><Link href="/help#returns" className="hover:text-brand-pink-300">Returns</Link></li>
+            <li><Link href="/help#gift-ideas" className="hover:text-brand-pink-300">Gift ideas</Link></li>
             <li><Link href="/send-gifts-to-nepal" className="hover:text-brand-pink-300">Send gifts to Nepal</Link></li>
           </ul>
         </div>

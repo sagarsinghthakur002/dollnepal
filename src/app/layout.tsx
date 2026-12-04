@@ -3,8 +3,7 @@ import { Fredoka, Manrope } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import WhatsAppFloatButton from "@/components/WhatsAppFloatButton";
-import PwaRegister from "@/components/PwaRegister";
+import LazyWidgets from "@/components/LazyWidgets";
 import { CartProvider } from "@/components/cart/CartContext";
 import { SITE_URL, jsonLd, storeJsonLd, websiteJsonLd } from "@/lib/seo";
 
@@ -18,19 +17,29 @@ export const metadata: Metadata = {
     template: "%s | DollNepal",
   },
   description:
-    "Buy dolls, teddy plush, gift bouquets and combo hampers online in Nepal. Order from Kathmandu, pay by eSewa, Khalti or bank QR, delivery across Nepal via NCM & Upaya.",
+    "Buy cute dolls, big teddy bears, rose and chocolate bouquets, tumblers and surprise gifts online in Nepal. Delivery across Nepal via NCM & Upaya. Prices in NPR.",
   keywords: [
-    "doll in Nepal",
-    "dollnepal",
-    "gift in Nepal",
-    "surprise gift in Nepal",
-    "teddy in Nepal",
-    "big teddy Nepal",
-    "plush toys Nepal",
-    "gift combo Nepal",
-    "gift bouquet Nepal",
-    "online gift shop Kathmandu",
-    "send gifts to Nepal",
+    "DollNepal",
+    "doll nepal",
+    "doll in nepal",
+    "plush doll nepal",
+    "cute doll in nepal",
+    "teddy in nepal",
+    "big teddy in nepal",
+    "giant teddy bear nepal",
+    "teddy bear price in nepal",
+    "rose bouquet in nepal",
+    "chocolate bouquet in nepal",
+    "tumbler in nepal",
+    "aesthetic tumbler nepal",
+    "gift in nepal",
+    "surprise plan from abroad",
+    "send gifts to nepal from abroad",
+    "gift for her in nepal",
+    "gift for him in nepal",
+    "valentine gift in nepal",
+    "birthday surprise nepal",
+    "anniversary gift nepal",
   ],
   // Pages set their own canonical URL, OpenGraph url and title.
   openGraph: {
@@ -74,8 +83,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Navbar />
           <div className="flex-1">{children}</div>
           <Footer />
-          <WhatsAppFloatButton />
-          <PwaRegister />
+          <LazyWidgets />
         </CartProvider>
       </body>
     </html>

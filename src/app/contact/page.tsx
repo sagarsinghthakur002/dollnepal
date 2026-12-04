@@ -1,12 +1,17 @@
+import { fitDescription, pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { Mail, Phone, MapPin, MessageCircle } from "lucide-react";
 import InstagramIcon from "@/components/icons/InstagramIcon";
 import { buildGeneralWhatsAppLink } from "@/lib/whatsapp";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Get in touch with DollNepal on WhatsApp, email or Instagram. We reply fast and ship across Nepal and abroad.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Contact DollNepal – WhatsApp & Email",
+  description: fitDescription(
+    "Contact DollNepal on WhatsApp, email or Instagram for dolls, teddies, bouquets and tumblers in Nepal. We reply fast and deliver across Nepal.",
+    ["Based in Kathmandu.", "Prices in NPR."]
+  ),
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

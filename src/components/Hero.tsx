@@ -23,7 +23,7 @@ export default function Hero({
   const mobileSrc = mobileBackgroundUrl && mobileBackgroundUrl !== desktopSrc ? mobileBackgroundUrl : null;
 
   // Optimised, responsive images for our own storage (Vercel Blob); other pasted https URLs are served as-is.
-  const common = { alt: "", fill: true, priority: true, sizes: "100vw", quality: 70 } as const;
+  const common = { alt: "DollNepal – dolls, teddy bears, bouquets and gifts in Nepal", fill: true, priority: true, sizes: "100vw", quality: 70 } as const;
   const unopt = (url: string) => !/^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//.test(url);
   const desktopProps = desktopSrc ? getImageProps({ ...common, src: desktopSrc, unoptimized: unopt(desktopSrc) }).props : null;
   const mobileProps = mobileSrc ? getImageProps({ ...common, src: mobileSrc, unoptimized: unopt(mobileSrc) }).props : null;
@@ -37,7 +37,7 @@ export default function Hero({
         // <picture> art direction: phones (< md) get the mobile banner when one is set, everything else the desktop one.
         <picture>
           {mobileProps && <source media="(max-width: 767px)" srcSet={mobileProps.srcSet ?? mobileProps.src} sizes="100vw" />}
-          <img {...desktopProps} alt="" className="-z-20 object-cover" />
+          <img {...desktopProps} alt={common.alt} fetchPriority="high" className="-z-20 object-cover" />
         </picture>
       )}
       {/* Contrast overlay: darker behind the text (left / bottom on mobile), lighter over the picture. */}

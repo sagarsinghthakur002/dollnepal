@@ -1,3 +1,4 @@
+import { fitDescription, pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { PackageSearch } from "lucide-react";
 import MyOrdersLink from "@/components/track/MyOrdersLink";
@@ -6,11 +7,14 @@ import { isTrackMode, lookupTracking, type TrackMode } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Track Your Order",
-  description:
-    "Track your DollNepal order by Order ID, Nepal Can Move (NCM) tracking ID or Upaya tracking ID.",
-};
+  description: fitDescription(
+    "Track your DollNepal order with your Order ID, or with an NCM or Upaya tracking ID, and see the delivery status of your parcel across Nepal.",
+    ["Free to use.", "Order online from Kathmandu.", "Prices in NPR."]
+  ),
+  path: "/track",
+});
 
 type SearchParams = { orderId?: string; mode?: string; id?: string };
 

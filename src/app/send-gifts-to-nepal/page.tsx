@@ -4,20 +4,24 @@ import { MessageCircle } from "lucide-react";
 import FaqList, { type FaqItem } from "@/components/FaqList";
 import ProductGrid from "@/components/ProductGrid";
 import { getAllProducts } from "@/lib/data/products";
+import { AEO_FAQ, pickFaq } from "@/lib/faq";
+import { breadcrumbJsonLd, fitDescription, jsonLd, pageMetadata } from "@/lib/seo";
 import { isProductSoldOut } from "@/lib/stock";
 import { SITE_INFO } from "@/lib/siteInfo";
 import { buildGeneralWhatsAppLink } from "@/lib/whatsapp";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Send Gifts to Nepal from Abroad",
-  description:
-    "Living abroad? Send dolls, bouquets, gift boxes and combo hampers to your family in Nepal. Pay from anywhere and we deliver anywhere in Nepal.",
-  alternates: { canonical: "/send-gifts-to-nepal" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Send Surprise Gifts to Nepal from Abroad",
+  description: fitDescription(
+    "Plan a surprise gift from abroad: send dolls, big teddies, rose and chocolate bouquets and tumblers to your family in Nepal. Pay from anywhere.",
+    ["Delivery across Nepal via NCM & Upaya.", "Order online from Kathmandu.", "Prices in NPR."]
+  ),
+  path: "/send-gifts-to-nepal",
+});
 
-const FAQ: FaqItem[] = [
+const PAGE_FAQ: FaqItem[] = [
   {
     q: "Can I pay from abroad?",
     a: "Yes. Message us on WhatsApp and we'll share the payment options that work from your country, such as bank transfer or remittance. Then send us the payment screenshot so we can confirm it.",
@@ -40,6 +44,8 @@ const FAQ: FaqItem[] = [
   },
 ];
 
+const FAQ: FaqItem[] = [...pickFaq(AEO_FAQ, [0, 1, 2, 3]), ...PAGE_FAQ];
+
 const STEPS = [
   { title: "Choose a gift", body: "Add it to your cart and enter the receiver's name, phone and delivery address at checkout." },
   { title: "Pay in full", body: "Pay by bank transfer or remittance, or eSewa / Khalti. Message us on WhatsApp if you need payment details." },
@@ -53,10 +59,26 @@ export default async function SendGiftsPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd({
+            "@context": "https://schema.org",
+            ...breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Send gifts to Nepal", path: "/send-gifts-to-nepal" }]),
+          }),
+        }}
+      />
+      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-neutral-500">
+        <ol className="flex flex-wrap items-center gap-1.5">
+          <li><Link href="/" className="hover:text-brand-pink-600">Home</Link></li>
+          <li aria-hidden>/</li>
+          <li aria-current="page" className="text-neutral-700">Send gifts to Nepal</li>
+        </ol>
+      </nav>
       <header className="max-w-2xl">
         <h1 className="font-display text-3xl font-semibold text-neutral-900 sm:text-4xl">Send gifts to Nepal from abroad</h1>
         <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-          Living in Australia, the UK, the US, Japan, the Gulf or anywhere else, and want to surprise someone at home? Choose a gift here, tell us
+          Living in Australia, the UK, the US, Japan, the Gulf or anywhere else, and want to plan a surprise for someone at home? Choose a gift here, tell us
           the receiver&apos;s name and phone number, and we&apos;ll deliver it anywhere in Nepal. Pay the full amount upfront, then send the payment
           screenshot — the receiver never pays anything.
         </p>
@@ -99,6 +121,14 @@ export default async function SendGiftsPage() {
           ))}
         </ol>
       </section>
+
+      <p className="mt-10 text-sm text-neutral-600">
+        Not sure what to send? See{" "}
+        <Link href="/help#gift-ideas" className="font-semibold text-brand-purple-600 hover:underline">
+          gift ideas for her, him, Valentine, birthdays and anniversaries
+        </Link>
+        .
+      </p>
 
       <section className="mt-14 max-w-3xl" aria-labelledby="faq-heading">
         <h2 id="faq-heading" className="mb-5 font-display text-2xl font-semibold text-neutral-900">Questions</h2>

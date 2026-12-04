@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Gift, Flower2, PartyPopper, Package } from "lucide-react";
+import { ArrowUpRight, CupSoda, Flower2, PartyPopper, Package } from "lucide-react";
 import { categoryHref } from "@/lib/categories";
 import { isProductSoldOut } from "@/lib/stock";
 import type { Product } from "@/lib/types";
@@ -8,7 +8,7 @@ import type { Product } from "@/lib/types";
 const TILES = [
   { label: "Dolls", value: "Doll", icon: PartyPopper, blurb: "Collectible & plush dolls" },
   { label: "Bouquets", value: "Bouquet", icon: Flower2, blurb: "Fresh, hand-tied blooms" },
-  { label: "Gifts", value: "Gifts", icon: Gift, blurb: "Curated gift boxes" },
+  { label: "Tumblers", value: "Tumbler", icon: CupSoda, blurb: "Insulated & aesthetic tumblers" },
   { label: "Combos", value: "Combo", icon: Package, blurb: "Doll + bouquet bundles" },
 ] as const;
 
@@ -44,7 +44,7 @@ export default function CategoryShowcase({ products }: { products: Product[] }) 
                 {cover ? (
                   <Image
                     src={cover.imageUrl}
-                    alt=""
+                    alt={`${label} in Nepal – DollNepal`}
                     fill
                     sizes="(min-width: 1024px) 25vw, 50vw"
                     className="object-cover transition-transform duration-500 group-hover:scale-105"

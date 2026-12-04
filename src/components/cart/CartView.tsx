@@ -16,7 +16,7 @@ export default function CartView() {
         <p className="mt-4 font-display text-lg font-semibold text-neutral-800">Your cart is empty</p>
         <p className="mt-1 text-sm text-neutral-500">Add a few cute things to get started.</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {[["Dolls", "Doll"], ["Bouquets", "Bouquet"], ["Gifts", "Gifts"], ["Combos", "Combo"]].map(([label, value]) => (
+          {[["Dolls", "Doll"], ["Bouquets", "Bouquet"], ["Tumblers", "Tumbler"], ["Combos", "Combo"]].map(([label, value]) => (
             <Link key={value} href={`/shop?category=${value}`} className="inline-flex min-h-11 items-center rounded-full bg-brand-cream-100 px-4 py-2 text-sm font-semibold text-neutral-700 ring-1 ring-black/5 hover:ring-brand-pink-300">
               {label}
             </Link>
@@ -65,7 +65,7 @@ export default function CartView() {
                 <button
                   type="button"
                   onClick={() => updateQty(cartItemKey(item), item.qty - 1)}
-                  className="flex h-10 w-10 items-center justify-center text-neutral-600 hover:text-brand-pink-600"
+                  className="flex h-11 w-11 items-center justify-center text-neutral-600 hover:text-brand-pink-600"
                   aria-label={`Decrease quantity of ${item.name}`}
                 >
                   <Minus size={14} />
@@ -74,7 +74,7 @@ export default function CartView() {
                 <button
                   type="button"
                   onClick={() => updateQty(cartItemKey(item), item.qty + 1)}
-                  className="flex h-10 w-10 items-center justify-center text-neutral-600 hover:text-brand-pink-600"
+                  className="flex h-11 w-11 items-center justify-center text-neutral-600 hover:text-brand-pink-600"
                   aria-label={`Increase quantity of ${item.name}`}
                 >
                   <Plus size={14} />
@@ -87,7 +87,7 @@ export default function CartView() {
                 type="button"
                 onClick={() => removeItem(cartItemKey(item))}
                 aria-label={`Remove ${item.name} from cart`}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:bg-red-50 hover:text-red-600"
               >
                 <Trash2 size={16} />
               </button>

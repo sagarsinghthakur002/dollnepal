@@ -1,20 +1,26 @@
+import { fitDescription, pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import FaqList, { type FaqItem } from "@/components/FaqList";
+import { AEO_FAQ, pickFaq } from "@/lib/faq";
 import { formatNPR } from "@/lib/currency";
 import { BASE_WEIGHT_KG, DELIVERY_REGIONS, calculateShippingFee } from "@/lib/shipping";
 import { SITE_INFO } from "@/lib/siteInfo";
 import { buildGeneralWhatsAppLink } from "@/lib/whatsapp";
 
-export const metadata: Metadata = {
-  title: "Help Centre – Ordering, Payment, Delivery & Returns",
-  description:
-    "How to order from DollNepal, pay with eSewa, Khalti or bank transfer, delivery rates inside and outside Kathmandu Valley, order tracking and returns.",
-  alternates: { canonical: "/help" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Help: Ordering, Delivery & Payment in Nepal",
+  description: fitDescription(
+    "How to order from DollNepal, pay by eSewa, Khalti or bank QR, delivery rates inside and outside Kathmandu Valley, tracking and returns.",
+    ["Delivery across Nepal via NCM & Upaya.", "Pay by eSewa, Khalti or bank QR, or cash on delivery.", "Order online from Kathmandu.", "Prices in NPR."]
+  ),
+  path: "/help",
+});
 
+// Gift-buying questions first (answer-first, 40–60 words), then the ordering questions.
 const FAQ: FaqItem[] = [
+  ...pickFaq(AEO_FAQ, [0, 1, 2, 3, 4]),
   {
     q: "How do I pay for my order?",
     a: "After you place your order you can pay by eSewa, Khalti or bank transfer (Prabhu Bank QR). Scan the QR, pay the full total, upload your payment screenshot and tap “Yes, I've paid”. We check every payment before your parcel is handed to the courier.",
@@ -45,6 +51,26 @@ const FAQ: FaqItem[] = [
   },
 ];
 
+const GIFT_IDEAS = [
+  { href: "/category/valentine-gifts", label: "Valentine gifts" },
+  { href: "/category/birthday-surprise", label: "Birthday surprise" },
+  { href: "/category/anniversary-gifts", label: "Anniversary gifts" },
+  { href: "/category/gifts-for-her", label: "Gifts for her" },
+  { href: "/category/gifts-for-him", label: "Gifts for him" },
+  { href: "/send-gifts-to-nepal", label: "Surprise from abroad" },
+];
+
+const COLLECTIONS = [
+  { href: "/category/dolls", label: "Dolls" },
+  { href: "/category/big-teddy", label: "Big teddy" },
+  { href: "/category/rose-bouquet", label: "Rose bouquet" },
+  { href: "/category/chocolate-bouquet", label: "Chocolate bouquet" },
+  { href: "/category/tumblers", label: "Tumblers" },
+  { href: "/category/combos", label: "Gift combos" },
+];
+
+const linkChip = "inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:ring-brand-pink-300";
+
 const STEPS = [
   { title: "Add gifts to your cart", body: "Browse the shop and tap Add to Cart on the gifts you like." },
   { title: "Check out", body: "Enter your name, phone number and address, and choose Inside or Outside Kathmandu Valley. The delivery fee is added to your total straight away." },
@@ -71,6 +97,7 @@ export default function HelpPage() {
           ["#delivery", "Delivery rates"],
           ["#tracking", "Tracking"],
           ["#returns", "Returns"],
+          ["#gift-ideas", "Gift ideas"],
           ["#faq", "FAQ"],
         ].map(([href, label]) => (
           <a key={href} href={href} className="rounded-full bg-white px-4 py-2 font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:ring-brand-pink-300">
@@ -161,6 +188,25 @@ export default function HelpPage() {
             <p key={line}>{line}</p>
           ))}
         </div>
+      </section>
+
+      <section id="gift-ideas" className="mt-12 scroll-mt-28">
+        <h2 className="font-display text-2xl font-semibold text-neutral-900">Gift ideas &amp; collections</h2>
+        <p className="mt-2 text-sm text-neutral-600">
+          Not sure what to buy? Browse by occasion or by collection. We deliver across Nepal.
+        </p>
+        <h3 className="mt-4 text-sm font-semibold text-neutral-800">By occasion</h3>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {GIFT_IDEAS.map((l) => (
+            <li key={l.href}><Link href={l.href} className={linkChip}>{l.label}</Link></li>
+          ))}
+        </ul>
+        <h3 className="mt-4 text-sm font-semibold text-neutral-800">By collection</h3>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {COLLECTIONS.map((l) => (
+            <li key={l.href}><Link href={l.href} className={linkChip}>{l.label}</Link></li>
+          ))}
+        </ul>
       </section>
 
       <section id="faq" className="mt-12 scroll-mt-28">

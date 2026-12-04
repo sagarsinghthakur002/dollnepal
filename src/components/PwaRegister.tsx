@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, Share, X } from "lucide-react";
+import { INSTALL_EVENT } from "@/lib/constants";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -18,7 +19,6 @@ type Platform =
   | "desktop-firefox"
   | "desktop-chromium";
 
-export const INSTALL_EVENT = "dn:install";
 const DISMISS_KEY = "dn-pwa-dismissed-at";
 const DISMISS_DAYS = 7;
 

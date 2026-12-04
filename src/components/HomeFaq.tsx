@@ -1,33 +1,9 @@
 import Link from "next/link";
-import FaqList, { type FaqItem } from "@/components/FaqList";
-import { SITE_INFO } from "@/lib/siteInfo";
+import FaqList from "@/components/FaqList";
+import { AEO_FAQ, pickFaq } from "@/lib/faq";
 
-const FAQ: FaqItem[] = [
-  {
-    q: "Where can I buy dolls and gifts online in Nepal?",
-    a: "DollNepal is an online gift shop in Kathmandu. We sell dolls, teddy and plush toys, gift bouquets, gift boxes and combo hampers. Add your picks to the cart, check out, pay by eSewa, Khalti or bank QR, and we deliver across Nepal.",
-  },
-  {
-    q: "Do you deliver across Nepal?",
-    a: `Yes. We ship with Nepal Can Move (NCM) and Upaya Services. Delivery usually takes ${SITE_INFO.deliveryTime.insideValley} inside Kathmandu Valley and ${SITE_INFO.deliveryTime.outsideValley} elsewhere in Nepal once your payment is confirmed.`,
-  },
-  {
-    q: "How much does delivery cost?",
-    a: "Checkout shows the exact delivery price for your area before you pay. Parcels up to 2 kg pay one base rate; heavier parcels pay the base rate again for every extra kg.",
-  },
-  {
-    q: "How can I send a surprise gift to someone in Nepal?",
-    a: "Choose a gift, then at checkout enter the receiver's name, phone number and address. If you pay in full online, the receiver pays nothing when it arrives. Living abroad? See our guide to sending gifts to Nepal.",
-  },
-  {
-    q: "Which payment methods do you accept?",
-    a: "eSewa, Khalti and bank transfer (Prabhu Bank): scan the QR at checkout and upload your payment screenshot. You can also choose cash on delivery by paying the delivery fee online and the product price in cash.",
-  },
-  {
-    q: "How do I track my order?",
-    a: "Open Track Order and enter your Order ID (it starts with DN-), or your NCM or Upaya tracking ID. Orders you place on a device also appear under My Orders.",
-  },
-];
+// The four core customer questions + tumbler + delivery/tracking.
+const FAQ = pickFaq(AEO_FAQ, [0, 1, 2, 3, 4, 5]);
 
 /** Answer-first FAQ for the home page (also emitted as FAQPage structured data). */
 export default function HomeFaq() {

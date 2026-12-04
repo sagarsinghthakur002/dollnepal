@@ -20,4 +20,8 @@ export const SITE_INFO = {
   instagramUrl: "https://www.instagram.com/dollnepal.np",
   instagramHandle: "@dollnepal.np",
   tiktokUrl: "https://www.tiktok.com/@dollnepal.np",
+  /** Any other official profile URLs (Facebook, YouTube, the "@Dollnepal" page…). They are added to the site's structured data. */
+  extraSocialUrls: [] as string[],
+  /** Update this date when you change the help / policy pages (used as their sitemap "last modified"). */
+  contentUpdated: "2026-11-29",
 } as const;

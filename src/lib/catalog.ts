@@ -7,7 +7,7 @@ import type { Product, ProductCategory } from "@/lib/types";
 /* Options shown in the shop toolbar                                   */
 /* ------------------------------------------------------------------ */
 
-export const CATEGORIES: ProductCategory[] = ["Doll", "Bouquet", "Gifts", "Combo"];
+export const CATEGORIES: ProductCategory[] = ["Doll", "Bouquet", "Tumbler", "Combo"];
 
 export const SORT_OPTIONS = [
   { value: "featured", label: "Featured / Default" },

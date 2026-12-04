@@ -21,7 +21,7 @@ interface QuickResult {
 const BROWSE = [
   { label: "Dolls", href: "/category/dolls" },
   { label: "Bouquets", href: "/category/bouquets" },
-  { label: "Gifts", href: "/category/gifts" },
+  { label: "Tumblers", href: "/category/tumblers" },
   { label: "Combos", href: "/category/combos" },
 ];
 
@@ -122,7 +122,7 @@ export default function ProductSearch({ onClose }: { onClose: () => void }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Search dolls, bouquets, gifts…"
+          placeholder="Search dolls, bouquets, tumblers…"
           className="min-h-12 w-full rounded-full border border-neutral-200 bg-white py-3 pl-11 pr-24 text-base shadow-sm focus:border-brand-pink-400 focus:outline-none focus:ring-2 focus:ring-brand-pink-100 [&::-webkit-search-cancel-button]:hidden"
         />
         <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center">

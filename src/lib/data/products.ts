@@ -23,7 +23,8 @@ function toProduct(doc: QueryDocumentSnapshot): Product {
   return {
     id: doc.id,
     name: data.name,
-    category: data.category,
+    // Products saved before the "Tumbler" category existed carry the old "Gifts" value: they now show under Tumbler.
+    category: data.category === "Gifts" ? "Tumbler" : data.category,
     price: data.price,
     weight: typeof data.weight === "number" ? data.weight : 0,
     imageUrl: data.imageUrl,
@@ -36,6 +37,7 @@ function toProduct(doc: QueryDocumentSnapshot): Product {
     isOutOfStock: Boolean(data.isOutOfStock),
     isHidden: Boolean(data.isHidden),
     createdAt: data.createdAt?.toDate?.().toISOString() ?? new Date(0).toISOString(),
+    updatedAt: (data.updatedAt ?? data.createdAt)?.toDate?.().toISOString() ?? new Date(0).toISOString(),
   };
 }
 

@@ -1,3 +1,4 @@
+import { fitDescription, pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { Flame } from "lucide-react";
 import ProductGrid from "@/components/ProductGrid";
@@ -5,12 +6,14 @@ import { getTrendingProducts } from "@/lib/data/products";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Trending Dolls, Teddy & Gifts in Nepal",
-  description: "See what's hot right now at DollNepal: our most-loved dolls, teddy plush, bouquets and gift combos in Nepal, delivered across the country.",
-  alternates: { canonical: "/trending" },
-  openGraph: { type: "website", title: "Trending gifts in Nepal | DollNepal", url: "/trending", locale: "en_NP", images: ["/logo.jpg"] },
-};
+  description: fitDescription(
+    "See what's trending at DollNepal: our most-loved dolls, teddy bears, bouquets, tumblers and gift combos in Nepal.",
+    ["Delivery across Nepal via NCM & Upaya.", "Pay by eSewa, Khalti or bank QR, or cash on delivery.", "Order online from Kathmandu.", "Prices in NPR."]
+  ),
+  path: "/trending",
+});
 
 export default async function TrendingPage() {
   const trending = await getTrendingProducts(50);

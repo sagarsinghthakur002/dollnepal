@@ -9,7 +9,7 @@ import { requireAdminSession } from "@/lib/actions/auth";
 import { normalizeDiscountPercent } from "@/lib/pricing";
 import type { ProductCategory, ProductColor } from "@/lib/types";
 
-const CATEGORIES: ProductCategory[] = ["Doll", "Bouquet", "Gifts", "Combo"];
+const CATEGORIES: ProductCategory[] = ["Doll", "Bouquet", "Tumbler", "Combo"];
 
 export interface ProductInput {
   name: string;
@@ -129,6 +129,7 @@ function revalidateStorefront() {
   revalidatePath("/sitemap.xml");
   revalidatePath("/llms.txt");
   revalidatePath("/category/[slug]", "page");
+  revalidatePath("/send-gifts-to-nepal");
 }
 
 export async function createProductAction(
@@ -164,6 +165,7 @@ export async function createProductAction(
         isOutOfStock: Boolean(input.isOutOfStock),
         isHidden: Boolean(input.isHidden),
         createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
     revalidateStorefront();
@@ -202,6 +204,7 @@ export async function updateProductAction(
       discountPercent: normalizeDiscountPercent(input.discountPercent),
       isOutOfStock: Boolean(input.isOutOfStock),
       isHidden: Boolean(input.isHidden),
+      updatedAt: FieldValue.serverTimestamp(),
     });
 
     // Clean up uploaded files that are no longer used by this product.
@@ -251,7 +254,7 @@ export async function toggleProductFlagAction(
     const existing = await ref.get();
     if (!existing.exists) throw new Error("Product not found.");
 
-    await ref.update({ [flag]: Boolean(value) });
+    await ref.update({ [flag]: Boolean(value), updatedAt: FieldValue.serverTimestamp() });
 
     revalidateStorefront();
     revalidatePath(`/product/${id}`);
@@ -279,7 +282,7 @@ export async function toggleColorStockAction(
       const index = colors.findIndex((c: { name?: string }) => c?.name === colorName);
       if (index === -1) throw new Error(`Colour "${colorName}" not found.`);
       colors[index] = { ...colors[index], inStock: Boolean(inStock) };
-      tx.update(ref, { colors });
+      tx.update(ref, { colors, updatedAt: FieldValue.serverTimestamp() });
     });
 
     revalidateStorefront();

@@ -9,7 +9,7 @@ import { getFinalPrice } from "@/lib/pricing";
 import type { Product, ProductCategory } from "@/lib/types";
 import type { ProductInput } from "@/lib/actions/products";
 
-const CATEGORIES: ProductCategory[] = ["Doll", "Bouquet", "Gifts", "Combo"];
+const CATEGORIES: ProductCategory[] = ["Doll", "Bouquet", "Tumbler", "Combo"];
 const MAX_GALLERY = 10;
 const MAX_COLORS = 12;
 const MAX_COLOR_IMAGES = 10;

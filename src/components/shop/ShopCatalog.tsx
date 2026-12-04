@@ -19,7 +19,7 @@ import {
 } from "@/lib/catalog";
 import type { Product, ProductCategory } from "@/lib/types";
 
-const CATEGORY_LABEL: Record<string, string> = { Doll: "Dolls", Bouquet: "Bouquets", Gifts: "Gifts", Combo: "Combos" };
+const CATEGORY_LABEL: Record<string, string> = { Doll: "Dolls", Bouquet: "Bouquets", Tumbler: "Tumblers", Combo: "Combos" };
 
 /**
  * The shop page's interactive part: search box, category pills, price chips, sorting and an in-stock switch.
@@ -104,7 +104,7 @@ export default function ShopCatalog({
             onKeyDown={(e) => {
               if (e.key === "Escape" && filters.q) set({ q: "" });
             }}
-            placeholder="Search dolls, bouquets, gifts…"
+            placeholder="Search dolls, bouquets, tumblers…"
             className="min-h-12 w-full rounded-full border border-neutral-200 bg-white py-3 pl-11 pr-12 text-base shadow-sm focus:border-brand-pink-400 focus:outline-none focus:ring-2 focus:ring-brand-pink-100 [&::-webkit-search-cancel-button]:hidden"
           />
           {filters.q && (
@@ -115,7 +115,7 @@ export default function ShopCatalog({
                 searchRef.current?.focus();
               }}
               aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+              className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
             >
               <X size={18} aria-hidden />
             </button>
@@ -177,14 +177,14 @@ export default function ShopCatalog({
             type="button"
             onClick={pill.remove}
             aria-label={`Remove filter ${pill.label}`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-brand-pink-50 px-3 py-1.5 text-xs font-semibold text-brand-pink-700 ring-1 ring-brand-pink-200 hover:bg-brand-pink-100"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-pink-50 px-3.5 py-2 text-xs font-semibold text-brand-pink-700 ring-1 ring-brand-pink-200 hover:bg-brand-pink-100"
           >
             {pill.label}
             <X size={13} aria-hidden />
           </button>
         ))}
         {filtered && (
-          <button type="button" onClick={clearAll} className="inline-flex min-h-9 items-center rounded-full px-3 py-1.5 text-xs font-semibold text-brand-purple-600 hover:bg-brand-purple-50">
+          <button type="button" onClick={clearAll} className="inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-xs font-semibold text-brand-purple-600 hover:bg-brand-purple-50">
             Clear all
           </button>
         )}
@@ -211,7 +211,7 @@ export default function ShopCatalog({
             </button>
           </div>
         ) : (
-          <ProductGrid products={visible} />
+          <ProductGrid products={visible} priorityCount={2} />
         )}
       </div>
     </div>

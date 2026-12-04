@@ -45,7 +45,7 @@ export default function ProductDetailActions({
           <button
             type="button"
             onClick={() => setQty((q) => Math.max(1, q - 1))}
-            className="flex h-11 w-10 items-center justify-center text-neutral-600 hover:text-brand-pink-600"
+            className="flex h-11 w-11 items-center justify-center text-neutral-600 hover:text-brand-pink-600"
             aria-label="Decrease quantity"
           >
             <Minus size={16} />
@@ -54,7 +54,7 @@ export default function ProductDetailActions({
           <button
             type="button"
             onClick={() => setQty((q) => q + 1)}
-            className="flex h-11 w-10 items-center justify-center text-neutral-600 hover:text-brand-pink-600"
+            className="flex h-11 w-11 items-center justify-center text-neutral-600 hover:text-brand-pink-600"
             aria-label="Increase quantity"
           >
             <Plus size={16} />

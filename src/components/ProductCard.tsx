@@ -25,13 +25,13 @@ export default function ProductCard({ product, priority = false }: { product: Pr
         )}
       </div>
 
-      <Link href={`/product/${product.id}`} className="relative block aspect-square overflow-hidden bg-brand-cream-200 focus-visible:outline-none" aria-label={product.name}>
+      <Link href={`/product/${product.id}`} className="relative block aspect-square overflow-hidden bg-brand-cream-200 focus-visible:outline-none" >
         <Image
           src={product.imageUrl}
-          alt=""
+          alt={`${product.name} – ${product.category.toLowerCase()} in Nepal | DollNepal`}
           fill
           priority={priority}
-          sizes="(min-width: 1024px) 18vw, (min-width: 768px) 24vw, (min-width: 640px) 32vw, 48vw"
+          sizes="(min-width: 1280px) 23vw, (min-width: 1024px) 22vw, (min-width: 768px) 31vw, 48vw"
           className={`object-cover transition-transform duration-500 group-hover:scale-105 ${soldOut ? "opacity-60 grayscale-[30%]" : ""}`}
         />
         {soldOut && (
@@ -57,8 +57,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
                 style={c.hex ? { backgroundColor: c.hex } : undefined}
               >
                 {!c.hex && c.images[0] && (
-                  // eslint-disable-next-line @next/next/no-img-element -- tiny swatch from an arbitrary storage URL
-                  <img src={c.images[0]} alt="" className="h-full w-full object-cover" />
+                  <Image src={c.images[0]} alt={`${c.name} colour`} fill sizes="16px" className="object-cover" />
                 )}
               </span>
             ))}

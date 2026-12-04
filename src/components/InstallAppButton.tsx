@@ -1,7 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { INSTALL_EVENT } from "@/components/PwaRegister";
+import { INSTALL_EVENT } from "@/lib/constants";
 
 /** "Install app" link — opens the native install prompt where supported, otherwise step-by-step instructions. */
 export default function InstallAppButton({ className = "", label = "Install app" }: { className?: string; label?: string }) {

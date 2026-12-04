@@ -1,10 +1,15 @@
+import { fitDescription, pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { SITE_INFO } from "@/lib/siteInfo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Privacy Policy",
-  description: "How DollNepal collects, uses and protects your personal information.",
-};
+  description: fitDescription(
+    "How DollNepal collects, uses and protects your personal information when you order dolls, teddies, bouquets and gifts online in Nepal.",
+    ["Read it before you order.", "Prices in NPR."]
+  ),
+  path: "/privacy",
+});
 
 export default function Page() {
   return (

@@ -58,7 +58,13 @@ export default function PriceRangeFilter({
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Budget filter" className="absolute left-0 top-full z-30 mt-2 w-[min(22rem,calc(100vw-2rem))]">
+        <>
+          <button type="button" aria-label="Close budget filter" onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-black/40 sm:hidden" />
+        <div
+          role="dialog"
+          aria-label="Budget filter"
+          className="fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:z-30 sm:mt-2 sm:w-[22rem] sm:pb-0"
+        >
           <BudgetPanel
             min={min}
             max={max}
@@ -68,6 +74,7 @@ export default function PriceRangeFilter({
             }}
           />
         </div>
+        </>
       )}
     </div>
   );
@@ -125,7 +132,7 @@ function BudgetPanel({
         apply();
       }}
       aria-label="Budget filter"
-      className="rounded-3xl bg-white p-4 shadow-soft ring-1 ring-black/10 sm:p-5"
+      className="rounded-t-3xl bg-white p-4 shadow-soft ring-1 ring-black/10 sm:rounded-3xl sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-base font-semibold text-neutral-900">Budget</h2>

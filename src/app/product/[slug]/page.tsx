@@ -7,7 +7,7 @@ import ProductGrid from "@/components/ProductGrid";
 import ProductDetailClient from "@/components/ProductDetailClient";
 import PriceDisplay from "@/components/PriceDisplay";
 import { categoryHref } from "@/lib/categories";
-import { SITE_URL, absoluteUrl, breadcrumbJsonLd, jsonLd } from "@/lib/seo";
+import { SITE_URL, absoluteUrl, breadcrumbJsonLd, fitDescription, jsonLd, pageMetadata, truncate } from "@/lib/seo";
 import { SITE_INFO } from "@/lib/siteInfo";
 import { hasDiscount, getFinalPrice } from "@/lib/pricing";
 import { formatNPR } from "@/lib/currency";
@@ -31,16 +31,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const price = getFinalPrice(product.price, product.discountPercent);
   const text = descriptionPlain(product.description).replace(/\s+/g, " ").trim();
-  const description = `${text ? `${text.slice(0, 110).trim()}${text.length > 110 ? "…" : ""} ` : `${product.name} (${product.category}). `}Buy online in Nepal for ${formatNPR(price)}. Delivered across Nepal by NCM & Upaya.`;
-  const url = `/product/${product.id}`;
+  // Title: "<name> in Nepal | DollNepal", at most 60 characters in total.
+  const tail = " in Nepal | DollNepal";
+  const title = `${truncate(product.name, 60 - tail.length)}${tail}`;
+  // Description: 150–160 characters: what it is, the NPR price, then delivery / payment facts.
+  const lead = `${product.name}${text ? `: ${truncate(text, 70)}` : ` (${product.category})`}`.replace(/\.$/, "");
+  const description = fitDescription(`${lead}. Buy online in Nepal for ${formatNPR(price)}.`, [
+    "Delivered across Nepal by NCM & Upaya.",
+    "Pay by eSewa, Khalti or bank QR, or cash on delivery.",
+    "From DollNepal, Kathmandu.",
+  ]);
 
-  return {
-    title: `${product.name} – Buy in Nepal`,
+  return pageMetadata({
+    title: product.name,
+    absoluteTitle: title,
     description,
-    alternates: { canonical: url },
-    openGraph: { type: "website", title: `${product.name} | DollNepal`, description, url, locale: "en_NP", images: [{ url: product.imageUrl, alt: product.name }] },
-    twitter: { card: "summary_large_image", title: product.name, description, images: [product.imageUrl] },
-  };
+    path: `/product/${product.id}`,
+    image: product.imageUrl,
+    imageAlt: `${product.name} – ${product.category.toLowerCase()} in Nepal`,
+  });
 }
 
 export default async function ProductDetailPage({ params }: Props) {

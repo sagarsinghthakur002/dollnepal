@@ -52,7 +52,7 @@ export async function GET() {
     `- [Send gifts to Nepal from abroad](${SITE_URL}/send-gifts-to-nepal): how overseas customers plan a surprise, order and pay`,
     `- [Trending](${SITE_URL}/trending): the most popular products right now`,
     `- [Help centre](${SITE_URL}/help): ordering, payment, delivery rates, tracking and returns`,
-    `- [Track an order](${SITE_URL}/track): look up an order by Order ID (DN-…), NCM or Upaya tracking ID`,
+    `- [Track an order](${SITE_URL}/track): look up an order by its Order ID (DN-…)`,
     `- [Contact](${SITE_URL}/contact)`,
     "",
     "## Categories and collections",

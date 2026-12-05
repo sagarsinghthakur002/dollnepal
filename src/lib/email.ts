@@ -55,6 +55,7 @@ export function buildAdminOrderEmail(order: Order, adminUrl: string, kind: Order
     `Order ID: ${order.orderId}`,
     `Date: ${date}`,
     `Items: ${items}`,
+    ...(order.customer.senderWhatsapp ? [`Sender WhatsApp: ${order.customer.senderWhatsapp}`] : []),
     ``,
     `Please open the admin panel to review the payment screenshot, full product details and shipping info,`,
     `verify the payment and update the order status:`,
@@ -76,7 +77,7 @@ ${row("Customer Name", order.customer.name)}
 ${row(paid ? "Paid now" : "Order Total", paid ? `${formatNPR(order.payNow)} (via ${method})` : `${total} - not paid yet`)}${order.payOnDelivery > 0 ? row("Cash on delivery", formatNPR(order.payOnDelivery)) : ""}
 ${row("Order ID", order.orderId)}
 ${row("Date", date)}
-${row("Items", items)}
+${row("Items", items)}${order.customer.senderWhatsapp ? row("Sender WhatsApp", order.customer.senderWhatsapp) : ""}
 </table>
 <p style="margin:16px 0;color:#525252;font-size:14px;line-height:1.5">Open the admin panel to check the payment screenshot, view full product details and shipping info, verify the payment and manage the order status.</p>
 <a href="${esc(adminUrl)}" style="display:inline-block;background:#d31b70;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 24px;border-radius:999px">Open Admin Dashboard</a>

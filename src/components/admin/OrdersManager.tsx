@@ -9,6 +9,7 @@ import { deleteOrderAction, updateOrderStatusAction } from "@/lib/actions/orders
 import { formatNPR } from "@/lib/currency";
 import { COURIERS, isCourier, type Courier } from "@/lib/couriers";
 import { PAYMENT_STATUSES, SHIPPING_STATUSES } from "@/lib/orderStatus";
+import { senderWhatsappLink } from "@/lib/whatsapp";
 import { describeDelivery } from "@/lib/shipping";
 import type { Order, PaymentStatus, ShippingStatus } from "@/lib/types";
 
@@ -290,6 +291,14 @@ function OrderDetail({
           <p className="mt-2 text-sm text-neutral-700">{order.customer.name}</p>
           <p className="text-sm text-neutral-700">{order.customer.phone}</p>
           <p className="text-sm text-neutral-700">{order.customer.location}</p>
+          {order.customer.senderWhatsapp && (
+            <p className="mt-2 text-sm text-neutral-700">
+              <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Sender WhatsApp </span>
+              <a href={senderWhatsappLink(order.customer.senderWhatsapp)} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 underline">
+                {order.customer.senderWhatsapp}
+              </a>
+            </p>
+          )}
 
           {order.paymentProofUrl && (
             <>

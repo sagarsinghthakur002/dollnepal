@@ -4,7 +4,6 @@ import FaqList from "@/components/FaqList";
 import ShopCatalog from "@/components/shop/ShopCatalog";
 import ShopCatalogFromUrl from "@/components/shop/ShopCatalogFromUrl";
 import { parseCatalogParams } from "@/lib/catalog";
-import { CATEGORY_PAGES } from "@/lib/categories";
 import { getAllProducts } from "@/lib/data/products";
 import { AEO_FAQ, pickFaq } from "@/lib/faq";
 import { breadcrumbJsonLd, fitDescription, jsonLd, pageMetadata } from "@/lib/seo";
@@ -43,22 +42,10 @@ export default async function ShopPage() {
       </nav>
 
       <header className="mb-6 sm:mb-8">
-        <h1 className="font-display text-3xl font-semibold text-neutral-900 sm:text-4xl">
-          The <span className="brand-gradient-text">Shop</span>: dolls, teddy, bouquets &amp; tumblers in Nepal
-        </h1>
+        <h1 className="font-display text-3xl font-semibold text-neutral-900 sm:text-4xl">Shop</h1>
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-neutral-600">
-          Dolls, big teddy bears, rose and chocolate bouquets, tumblers and surprise gift combos from Kathmandu, delivered across Nepal with NCM and
-          Upaya. Prices in Nepali rupees (NPR).
+          Dolls, teddy bears, bouquets, tumblers and gift combos, packed in Kathmandu and delivered across Nepal. Prices in NPR.
         </p>
-        <ul className="mt-4 flex flex-wrap gap-2" aria-label="Browse by category">
-          {CATEGORY_PAGES.filter((c) => c.kind === "category").map((c) => (
-            <li key={c.slug}>
-              <Link href={`/category/${c.slug}`} className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:ring-brand-pink-300">
-                {c.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
       </header>
 
       {/* useSearchParams needs a Suspense boundary: until it resolves, the server-rendered full catalogue is shown. */}

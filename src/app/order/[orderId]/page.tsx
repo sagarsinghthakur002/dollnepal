@@ -100,6 +100,9 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
               <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-500">Name</dt><dd className="text-neutral-800">{order.customer.name}</dd></div>
               <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-500">Phone</dt><dd className="text-neutral-800">{order.customer.phone}</dd></div>
               <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-500">Location</dt><dd className="text-neutral-800">{order.customer.location}</dd></div>
+              {order.customer.senderWhatsapp && (
+                <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-500">Sender WhatsApp</dt><dd className="text-neutral-800">{order.customer.senderWhatsapp}</dd></div>
+              )}
               <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-500">Delivery</dt><dd className="text-neutral-800">{describeDelivery(order)}</dd></div>
             </dl>
           </aside>

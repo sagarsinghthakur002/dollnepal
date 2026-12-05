@@ -40,6 +40,14 @@ export async function createOrderAction(
   try {
     if (!cartItems.length) throw new Error("Your cart is empty.");
     if (!customer.name?.trim() || !customer.phone?.trim()) throw new Error("Name and phone are required.");
+    // Optional sender WhatsApp (gift orders): digits, +, spaces and dashes; 7-15 digits.
+    const senderWhatsapp = customer.senderWhatsapp?.trim() ?? "";
+    if (senderWhatsapp) {
+      const digits = senderWhatsapp.replace(/\D/g, "");
+      if (!/^\+?[\d\s\-()]{7,24}$/.test(senderWhatsapp) || digits.length < 7 || digits.length > 15) {
+        throw new Error("Please enter a valid WhatsApp number (add the country code if it's outside Nepal), or leave it empty.");
+      }
+    }
     if (paymentOption !== "cod" && paymentOption !== "full") throw new Error("Please choose how you'd like to pay.");
 
     const isBranchPickup = delivery?.mode === "ncm" && delivery.method === "branch";
@@ -139,6 +147,7 @@ export async function createOrderAction(
           name: customer.name.trim(),
           phone: customer.phone.trim(),
           location,
+          ...(senderWhatsapp ? { senderWhatsapp } : {}),
         },
         items,
         subtotal,

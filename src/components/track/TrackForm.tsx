@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FlaskConical, Loader2, Search } from "lucide-react";
+import { COURIER_ID_TRACKING_ENABLED } from "@/lib/constants";
 import { formatNPR } from "@/lib/currency";
 import { rememberOrder } from "@/lib/recentOrders";
 import type { TrackingResponse, TrackMode } from "@/lib/tracking";
 import CourierTracking from "./CourierTracking";
 import TrackingTimeline from "./TrackingTimeline";
 
-const TABS: { mode: TrackMode; tab: string; label: string; placeholder: string; hint: string }[] = [
+const ALL_TABS: { mode: TrackMode; tab: string; label: string; placeholder: string; hint: string }[] = [
   {
     mode: "order",
     tab: "Order ID",
@@ -32,6 +33,9 @@ const TABS: { mode: TrackMode; tab: string; label: string; placeholder: string; 
     hint: "The Upaya Services tracking number for your parcel.",
   },
 ];
+
+/** Only the Order ID lookup is shown unless courier-ID tracking is switched on in lib/constants.ts. */
+const TABS = ALL_TABS.filter((t) => t.mode === "order" || COURIER_ID_TRACKING_ENABLED);
 
 export default function TrackForm({
   initialMode = "order",
@@ -81,6 +85,7 @@ export default function TrackForm({
 
   return (
     <div>
+      {TABS.length > 1 && (
       <div
         role="tablist"
         aria-label="Track by"
@@ -108,12 +113,12 @@ export default function TrackForm({
           );
         })}
       </div>
+      )}
 
       <form
         onSubmit={handleSubmit}
         id="track-panel"
-        role="tabpanel"
-        aria-labelledby={`track-tab-${mode}`}
+        {...(TABS.length > 1 ? { role: "tabpanel", "aria-labelledby": `track-tab-${mode}` } : {})}
         className="flex flex-col gap-3 sm:flex-row"
       >
         <div className="w-full">

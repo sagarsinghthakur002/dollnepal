@@ -1,4 +1,5 @@
 import { getOrderById } from "@/lib/data/orders";
+import { COURIER_ID_TRACKING_ENABLED } from "@/lib/constants";
 import type { Courier } from "./couriers";
 import {
   COURIER_NAMES,
@@ -53,6 +54,10 @@ export function isTrackMode(value: unknown): value is TrackMode {
 export async function lookupTracking(mode: unknown, trackingId: unknown): Promise<TrackingResponse> {
   if (!isTrackMode(mode)) {
     return { ok: false, status: 400, error: "Choose Order ID, NCM Tracking ID or Upaya Tracking ID." };
+  }
+  // Courier-ID lookups are hidden for now (see COURIER_ID_TRACKING_ENABLED), so only Order IDs are accepted.
+  if (mode !== "order" && !COURIER_ID_TRACKING_ENABLED) {
+    return { ok: false, status: 400, error: "Please enter your DollNepal Order ID." };
   }
   const id = typeof trackingId === "string" ? trackingId.trim() : "";
   if (!id) return { ok: false, status: 400, error: "Please enter a tracking number." };

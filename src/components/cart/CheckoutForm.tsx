@@ -69,6 +69,7 @@ export default function CheckoutForm() {
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [senderWhatsapp, setSenderWhatsapp] = useState("");
   const [address, setAddress] = useState("");
   const [paymentOption, setPaymentOption] = useState<PaymentOption>("full");
   const [payTab, setPayTab] = useState<PayTab>("esewa");
@@ -180,7 +181,7 @@ export default function CheckoutForm() {
     try {
       let orderId = createdOrderId;
       if (!orderId) {
-        const result = await createOrderAction(items, { name, phone, location: address }, delivery, paymentOption);
+        const result = await createOrderAction(items, { name, phone, location: address, senderWhatsapp: senderWhatsapp.trim() || undefined }, delivery, paymentOption);
         if (!result.ok) {
           setError(result.error);
           return;
@@ -317,6 +318,22 @@ export default function CheckoutForm() {
             <label htmlFor="co-phone" className={labelClass}>Phone number</label>
             <input id="co-phone" type="tel" required inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" className={inputClass} />
             <p className={hintClass}>The courier calls this number to arrange delivery.</p>
+          </div>
+          <div>
+            <label htmlFor="co-sender" className={labelClass}>
+              Sender&apos;s WhatsApp number <span className="font-normal text-neutral-400">(optional)</span>
+            </label>
+            <input
+              id="co-sender"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              value={senderWhatsapp}
+              onChange={(e) => setSenderWhatsapp(e.target.value)}
+              placeholder="98XXXXXXXX or +country code"
+              className={inputClass}
+            />
+            <p className={hintClass}>Sending this as a gift for someone else? Add your WhatsApp number so we can send you updates.</p>
           </div>
         </Section>
 

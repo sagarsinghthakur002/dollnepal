@@ -8,3 +8,9 @@ export const RECENT_ORDERS_KEY = "dollnepal_recent_orders";
 
 /** Window event fired by the "Install app" buttons; PwaRegister listens for it. */
 export const INSTALL_EVENT = "dn:install";
+
+/**
+ * Show the "NCM Tracking ID" / "Upaya Tracking ID" lookups on the Track Order page.
+ * Switched off for now (customers track with their DollNepal Order ID); set to true to bring them back.
+ */
+export const COURIER_ID_TRACKING_ENABLED = false;

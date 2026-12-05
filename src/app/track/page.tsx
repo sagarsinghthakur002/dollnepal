@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PackageSearch } from "lucide-react";
 import MyOrdersLink from "@/components/track/MyOrdersLink";
 import TrackForm from "@/components/track/TrackForm";
+import { COURIER_ID_TRACKING_ENABLED } from "@/lib/constants";
 import { isTrackMode, lookupTracking, type TrackMode } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMetadata({
   title: "Track Your Order",
   description: fitDescription(
-    "Track your DollNepal order with your Order ID, or with an NCM or Upaya tracking ID, and see the delivery status of your parcel across Nepal.",
+    COURIER_ID_TRACKING_ENABLED
+      ? "Track your DollNepal order with your Order ID, or with an NCM or Upaya tracking ID, and see the delivery status of your parcel across Nepal."
+      : "Track your DollNepal order with your Order ID and see the latest delivery status of your dolls, bouquets and gifts across Nepal.",
     ["Free to use.", "Order online from Kathmandu.", "Prices in NPR."]
   ),
   path: "/track",
@@ -26,7 +29,7 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
   let initialValue = "";
   if (orderId) {
     initialValue = orderId.trim();
-  } else if (isTrackMode(mode) && id) {
+  } else if (COURIER_ID_TRACKING_ENABLED && isTrackMode(mode) && id) {
     initialMode = mode;
     initialValue = id.trim();
   }
@@ -39,7 +42,9 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
         <PackageSearch size={28} className="mx-auto text-brand-pink-600" />
         <h1 className="mt-2 font-display text-3xl font-semibold text-neutral-900">Track Your Order</h1>
         <p className="mt-2 text-sm text-neutral-500">
-          Track with your DollNepal Order ID, or directly with your NCM or Upaya tracking ID.
+          {COURIER_ID_TRACKING_ENABLED
+            ? "Track with your DollNepal Order ID, or directly with your NCM or Upaya tracking ID."
+            : "Enter your Order ID to see the latest status of your order."}
         </p>
       </header>
 

@@ -57,6 +57,8 @@ export interface OrderCustomer {
   name: string;
   phone: string;
   location: string;
+  /** Optional: the sender's WhatsApp number when the order is a gift for someone else. */
+  senderWhatsapp?: string;
 }
 
 export type PaymentStatus =

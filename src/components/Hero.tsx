@@ -3,6 +3,8 @@ import Image, { getImageProps } from "next/image";
 import { Sparkles, MessageCircle } from "lucide-react";
 import { buildGeneralWhatsAppLink } from "@/lib/whatsapp";
 import { HERO_FALLBACK_COLOR } from "@/lib/constants";
+import HeroTitle from "@/components/HeroTitle";
+import type { HeroCopy } from "@/lib/homepage";
 
 /**
  * Full-width, full-cover hero. The background is the festival banner set in
@@ -14,7 +16,11 @@ import { HERO_FALLBACK_COLOR } from "@/lib/constants";
 export default function Hero({
   backgroundUrl,
   mobileBackgroundUrl,
+  copy,
+  showCopy,
 }: {
+  copy: HeroCopy;
+  showCopy: boolean;
   backgroundUrl?: string | null;
   mobileBackgroundUrl?: string | null;
 }) {
@@ -50,15 +56,19 @@ export default function Hero({
             Nepal&apos;s cutest gifting spot
           </span>
 
-          <h1 className="mt-5 font-display text-4xl font-semibold leading-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.35)] sm:text-5xl">
-            Gifts that say <span className="text-brand-gold-200">it, cutely.</span>
-          </h1>
+          {showCopy ? (
+            <>
+              <h1 className="mt-5 break-words font-display text-4xl font-semibold leading-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.35)] sm:text-5xl">
+                <HeroTitle title={copy.title} highlight={copy.highlight} />
+              </h1>
 
-          <p className="mt-4 max-w-md text-base leading-relaxed text-white/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]">
-            Premium dolls, fresh bouquets, curated gift boxes and combo hampers —
-            handpicked in Kathmandu, delivered across Nepal via Nepal Can Move, or
-            shipped with love to the Nepali diaspora abroad.
-          </p>
+              <p className="mt-4 max-w-md whitespace-pre-line break-words text-base leading-relaxed text-white/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]">
+                {copy.description}
+              </p>
+            </>
+          ) : (
+            <h1 className="sr-only">DollNepal gift shop in Nepal</h1>
+          )}
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link

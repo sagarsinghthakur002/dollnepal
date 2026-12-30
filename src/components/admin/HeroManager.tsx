@@ -13,7 +13,7 @@ type Banner = { url: string; path: string | null };
 const MAX_BYTES = 8 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-export default function HeroManager({ initial }: { initial: HeroSettings }) {
+export default function HeroManager({ initial, title }: { initial: HeroSettings; title: string }) {
   const router = useRouter();
   const [desktop, setDesktop] = useState<Banner>({ url: initial.imageUrl ?? "", path: initial.imagePath });
   const [mobile, setMobile] = useState<Banner>({ url: initial.mobileImageUrl ?? "", path: initial.mobileImagePath });
@@ -88,7 +88,7 @@ export default function HeroManager({ initial }: { initial: HeroSettings }) {
             )}
             <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/45 to-black/15" />
             <div className="relative flex h-full flex-col justify-center px-5 text-white">
-              <p className="font-display text-lg font-semibold sm:text-2xl">Gifts that say it, cutely.</p>
+              <p className="font-display text-lg font-semibold sm:text-2xl">{title}</p>
               <span className="mt-2 w-fit rounded-full brand-gradient-bg px-3 py-1.5 text-[11px] font-semibold">Explore the Shop</span>
             </div>
           </div>
@@ -105,7 +105,7 @@ export default function HeroManager({ initial }: { initial: HeroSettings }) {
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/45 to-black/25" />
             <div className="relative flex h-full flex-col justify-end px-3 pb-4 text-white">
-              <p className="font-display text-sm font-semibold leading-tight">Gifts that say it, cutely.</p>
+              <p className="font-display text-sm font-semibold leading-tight">{title}</p>
               <span className="mt-2 w-fit rounded-full brand-gradient-bg px-2.5 py-1 text-[10px] font-semibold">Explore the Shop</span>
             </div>
           </div>

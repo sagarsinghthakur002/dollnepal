@@ -51,7 +51,7 @@ export default function ProductDetailClient({
 
   return (
     <div className="grid gap-8 md:grid-cols-2 md:gap-10">
-      <div className="min-w-0">
+      <div className="mx-auto w-[88%] min-w-0">
         <div className="relative aspect-square overflow-hidden rounded-3xl bg-brand-cream-200 shadow-card">
           {soldOut && (
             <span className="absolute right-4 top-4 z-10 rounded-full bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow">
@@ -63,7 +63,7 @@ export default function ProductDetailClient({
             src={active}
             alt={color ? `${product.name} in ${color.name}` : product.name}
             fill
-            sizes="(min-width: 768px) 45vw, 90vw"
+            sizes="(min-width: 1280px) 540px, (min-width: 768px) 40vw, 80vw"
             className={`object-cover ${soldOut ? "opacity-70" : ""}`}
             priority
           />
@@ -78,11 +78,11 @@ export default function ProductDetailClient({
                   onClick={() => setIndex(i)}
                   aria-label={`Show photo ${i + 1}`}
                   aria-current={src === active}
-                  className={`relative block h-16 w-16 overflow-hidden rounded-xl bg-brand-cream-200 ring-2 transition-shadow sm:h-[4.5rem] sm:w-[4.5rem] ${
+                  className={`relative block h-14 w-14 overflow-hidden rounded-xl bg-brand-cream-200 ring-2 transition-shadow sm:h-16 sm:w-16 ${
                     src === active ? "ring-brand-pink-500" : "ring-transparent hover:ring-neutral-300"
                   }`}
                 >
-                  <Image src={src} alt={`${product.name} – photo ${i + 1}`} fill sizes="72px" className="object-cover" />
+                  <Image src={src} alt={`${product.name} – photo ${i + 1}`} fill sizes="64px" className="object-cover" />
                 </button>
               </li>
             ))}

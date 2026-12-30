@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -7,8 +7,9 @@ import LazyWidgets from "@/components/LazyWidgets";
 import { CartProvider } from "@/components/cart/CartContext";
 import { SITE_URL, jsonLd, storeJsonLd, websiteJsonLd } from "@/lib/seo";
 
-const fredoka = Fredoka({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-fredoka", display: "swap" });
-const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-manrope", display: "swap" });
+// Fonts are stored in ./fonts, so builds never depend on downloading from Google Fonts.
+const fredoka = localFont({ src: "./fonts/fredoka-latin-wght-normal.woff2", weight: "300 700", variable: "--font-fredoka", display: "swap" });
+const manrope = localFont({ src: "./fonts/manrope-latin-wght-normal.woff2", weight: "200 800", variable: "--font-manrope", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

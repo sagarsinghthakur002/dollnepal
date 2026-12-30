@@ -7,6 +7,8 @@ import InstagramFollow from "@/components/InstagramFollow";
 import TrendingSection from "@/components/TrendingSection";
 import { getAllProducts, getTrendingProducts } from "@/lib/data/products";
 import { getHeroSettings } from "@/lib/data/settings";
+import { getHomepageContent } from "@/lib/data/homepage";
+import { liveCopy } from "@/lib/homepage";
 import { fitDescription, pageMetadata } from "@/lib/seo";
 
 // Static, refreshed every minute and immediately after an admin edit (fast first paint, still up to date).
@@ -25,15 +27,16 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [trending, products, hero] = await Promise.all([
+  const [trending, products, hero, homepage] = await Promise.all([
     getTrendingProducts(4),
     getAllProducts(),
     getHeroSettings(),
+    getHomepageContent(),
   ]);
 
   return (
     <main>
-      <Hero backgroundUrl={hero.imageUrl} mobileBackgroundUrl={hero.mobileImageUrl} />
+      <Hero backgroundUrl={hero.imageUrl} mobileBackgroundUrl={hero.mobileImageUrl} copy={liveCopy(homepage)} showCopy={homepage.visible} />
 
       <CategoryShowcase products={products} />
 
